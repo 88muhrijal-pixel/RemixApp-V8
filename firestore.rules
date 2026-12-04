@@ -1,0 +1,1480 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // GLOBAL SAFETY NET (Default Deny Catch-All)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PHASE 3: HARDENED GLOBAL PRIMITIVES & IDENTITY HELPERS
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true;
+    }
+
+    function authEmail() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        (request.auth.token.email is string)
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function inviteKeyForEmail(email) {
+      return email.lower().replace('[^a-zA-Z0-9_\\-]', '_').size() > 120
+        ? email.lower().replace('[^a-zA-Z0-9_\\-]', '_')[0:120]
+        : email.lower().replace('[^a-zA-Z0-9_\\-]', '_');
+    }
+
+    function isRootFounderEmail(email) {
+      return email in [
+        '07rijal@gmail.com',
+        'muhrijal.ittpknm@gmail.com',
+        't1.ittpknm@gmail.com',
+        'rijaltpb.pi4@gmail.com'
+      ];
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && (
+        isRootFounderEmail(authEmail()) ||
+        (
+          authEmail().size() >= 3 &&
+          exists(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))) &&
+          'isActive' in get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))).data &&
+          get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))).data.isActive == true &&
+          'email' in get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))).data &&
+          get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))).data.email is string &&
+          get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))).data.email.lower() == authEmail()
+        )
+      );
+    }
+
+    function isDesignatedPrimaryAdminEmail(email) {
+      return email.size() >= 3 && (
+        isRootFounderEmail(email) ||
+        (
+          exists(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(email))) &&
+          'isActive' in get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(email))).data &&
+          get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(email))).data.isActive == true
+        )
+      );
+    }
+
+    function hasUserDoc() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isVerifiedUser() && (
+        isBootstrappedAdmin() ||
+        (hasUserDoc() && 'isActive' in userDoc() && userDoc().isActive == true)
+      );
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        isBootstrappedAdmin() ||
+        (
+          hasUserDoc() &&
+          'isActive' in userDoc() &&
+          userDoc().isActive == true &&
+          'role' in userDoc() &&
+          userDoc().role == 'admin'
+        )
+      );
+    }
+
+    function currentUserRole() {
+      return isBootstrappedAdmin()
+        ? 'admin'
+        : (hasUserDoc() && 'role' in userDoc() && userDoc().role is string ? userDoc().role : 'viewer');
+    }
+
+    function hasRolePermissionsDoc() {
+      return exists(/databases/$(database)/documents/app_settings/role_permissions);
+    }
+
+    function rolePermissionsDoc() {
+      return get(/databases/$(database)/documents/app_settings/role_permissions).data;
+    }
+
+    function defaultRoleHasCapability(role, cap) {
+      return role == 'admin' ||
+        (role == 'operator' && cap in ['canView', 'canCreate', 'canEdit', 'canChangeStatus']) ||
+        (role == 'viewer' && cap == 'canView');
+    }
+
+    function hasRoleCapability(cap) {
+      return isAdmin() || (
+        isActiveUser() && (
+          hasRolePermissionsDoc() &&
+          'roles' in rolePermissionsDoc() &&
+          rolePermissionsDoc().roles is map &&
+          currentUserRole() in rolePermissionsDoc().roles &&
+          rolePermissionsDoc().roles[currentUserRole()] is map &&
+          'capabilities' in rolePermissionsDoc().roles[currentUserRole()] &&
+          rolePermissionsDoc().roles[currentUserRole()].capabilities is map &&
+          cap in rolePermissionsDoc().roles[currentUserRole()].capabilities
+            ? rolePermissionsDoc().roles[currentUserRole()].capabilities[cap] == true
+            : defaultRoleHasCapability(currentUserRole(), cap)
+        )
+      );
+    }
+
+    function isValidDateOrDateTime(val) {
+      return val is string &&
+        val.size() >= 10 &&
+        val.size() <= 19 &&
+        val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9]{2}:[0-9]{2}(:[0-9]{2})?)?$');
+    }
+
+    function isValidDateOnly(val) {
+      return val is string &&
+        val.size() == 10 &&
+        val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidColorKey(val) {
+      return val is string && val in [
+        'emerald', 'blue', 'amber', 'red', 'rose',
+        'indigo', 'purple', 'cyan', 'teal', 'slate'
+      ];
+    }
+
+    function isValidIconKey(val) {
+      return val is string && val in [
+        'CheckCircle2', 'UserCheck', 'Wrench', 'AlertTriangle', 'CircleSlash',
+        'ArrowRightLeft', 'Clock', 'ShieldCheck', 'PackageCheck', 'Archive', 'Tag'
+      ];
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (Anti-Update-Gap)
+    // =========================================================================
+    function isValidUserProfile(data, targetUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'role', 'isActive',
+          'categoryAccessMode', 'categoryPermissions', 'qrCardsOrder',
+          'phone', 'department', 'jobTitle', 'location', 'bio', 'photoDataUrl',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == targetUid && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role is string && data.role.size() >= 2 && data.role.size() <= 40 && data.role.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.isActive is bool &&
+        (!('categoryAccessMode' in data) || data.categoryAccessMode == null || (data.categoryAccessMode is string && data.categoryAccessMode in ['all', 'restricted'])) &&
+        (!('categoryPermissions' in data) || data.categoryPermissions == null || data.categoryPermissions is map) &&
+        (!('qrCardsOrder' in data) || data.qrCardsOrder == null || (data.qrCardsOrder is list && data.qrCardsOrder.size() <= 500 && (data.qrCardsOrder.size() == 0 || (data.qrCardsOrder[0] is string && data.qrCardsOrder[0].size() <= 128)))) &&
+        (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 32)) &&
+        (!('department' in data) || data.department == null || (data.department is string && data.department.size() <= 80)) &&
+        (!('jobTitle' in data) || data.jobTitle == null || (data.jobTitle is string && data.jobTitle.size() <= 80)) &&
+        (!('location' in data) || data.location == null || (data.location is string && data.location.size() <= 100)) &&
+        (!('bio' in data) || data.bio == null || (data.bio is string && data.bio.size() <= 280)) &&
+        (!('photoDataUrl' in data) || data.photoDataUrl == null || (data.photoDataUrl is string && data.photoDataUrl.size() <= 200000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function matchesSelfSignupRole(data) {
+      return data.email.lower() == authEmail() && (
+        (isBootstrappedAdmin() && data.role == 'admin' && data.isActive == true) ||
+        (
+          authEmail().size() >= 3 &&
+          exists(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))) &&
+          'isActive' in get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))).data &&
+          get(/databases/$(database)/documents/primary_admins/$(inviteKeyForEmail(authEmail()))).data.isActive == true &&
+          data.role == 'admin' && data.isActive == true
+        ) ||
+        (
+          authEmail().size() >= 3 &&
+          exists(/databases/$(database)/documents/user_invites/$(inviteKeyForEmail(authEmail()))) &&
+          'email' in get(/databases/$(database)/documents/user_invites/$(inviteKeyForEmail(authEmail()))).data &&
+          get(/databases/$(database)/documents/user_invites/$(inviteKeyForEmail(authEmail()))).data.email is string &&
+          get(/databases/$(database)/documents/user_invites/$(inviteKeyForEmail(authEmail()))).data.email.lower() == authEmail() &&
+          'role' in get(/databases/$(database)/documents/user_invites/$(inviteKeyForEmail(authEmail()))).data &&
+          'isActive' in get(/databases/$(database)/documents/user_invites/$(inviteKeyForEmail(authEmail()))).data &&
+          data.role == get(/databases/$(database)/documents/user_invites/$(inviteKeyForEmail(authEmail()))).data.role &&
+          data.isActive == get(/databases/$(database)/documents/user_invites/$(inviteKeyForEmail(authEmail()))).data.isActive
+        ) ||
+        (
+          data.role == 'viewer' &&
+          !('categoryAccessMode' in data) &&
+          !('categoryPermissions' in data)
+        )
+      );
+    }
+
+    function isValidUserInvite(data, inviteId) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'email', 'displayName', 'role', 'isActive',
+          'categoryAccessMode', 'categoryPermissions',
+          'department', 'jobTitle', 'createdBy', 'createdByEmail',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        inviteId == inviteKeyForEmail(data.email) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role is string && data.role.size() >= 2 && data.role.size() <= 40 && data.role.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.isActive is bool &&
+        (!('categoryAccessMode' in data) || (data.categoryAccessMode is string && data.categoryAccessMode in ['all', 'restricted'])) &&
+        (!('categoryPermissions' in data) || data.categoryPermissions is map) &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+        (!('jobTitle' in data) || (data.jobTitle is string && data.jobTitle.size() <= 80)) &&
+        (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 160)) &&
+        (!('createdByEmail' in data) || (data.createdByEmail is string && data.createdByEmail.size() <= 160)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrimaryAdmin(data, adminId) {
+      return data.keys().hasAll(['email', 'displayName', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'email', 'displayName', 'isActive', 'department', 'jobTitle',
+          'grantedBy', 'grantedByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        adminId == inviteKeyForEmail(data.email) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.isActive is bool &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+        (!('jobTitle' in data) || (data.jobTitle is string && data.jobTitle.size() <= 80)) &&
+        (!('grantedBy' in data) || (data.grantedBy is string && data.grantedBy.size() <= 160)) &&
+        (!('grantedByEmail' in data) || (data.grantedByEmail is string && data.grantedByEmail.size() <= 160)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRolePermissions(data) {
+      return data.keys().hasAll(['roles', 'updatedBy', 'updatedByEmail', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'roles', 'roleOrder', 'capabilityDefinitions', 'roleMeta',
+          'updatedBy', 'updatedByEmail', 'updatedAt'
+        ]) &&
+        data.roles is map &&
+        data.roles.keys().hasAll(['admin', 'operator', 'viewer']) &&
+        data.roles.keys().size() <= 15 &&
+        data.roles.admin is map &&
+        'capabilities' in data.roles.admin &&
+        data.roles.admin.capabilities is map &&
+        data.roles.admin.capabilities.canView == true &&
+        data.roles.admin.capabilities.canManageUsers == true &&
+        'menus' in data.roles.admin &&
+        data.roles.admin.menus is map &&
+        data.roles.admin.menus.settings == true &&
+        (!('roleOrder' in data) || (data.roleOrder is list && data.roleOrder.size() <= 15 && (data.roleOrder.size() == 0 || data.roleOrder[0] is string))) &&
+        (!('capabilityDefinitions' in data) || (data.capabilityDefinitions is list && data.capabilityDefinitions.size() <= 40 && (data.capabilityDefinitions.size() == 0 || data.capabilityDefinitions[0] is map))) &&
+        (!('roleMeta' in data) || data.roleMeta is map) &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 160 &&
+        data.updatedByEmail is string && data.updatedByEmail.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppSetting(settingId, data) {
+      return data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 160 &&
+        data.updatedByEmail is string && data.updatedByEmail.size() <= 160 &&
+        data.updatedAt is timestamp && (
+          (settingId == 'role_permissions' && isValidRolePermissions(data)) ||
+          (
+            settingId == 'dashboard_layout' &&
+            data.keys().hasAll(['widgets', 'visibleKpis', 'updatedBy', 'updatedByEmail', 'updatedAt']) &&
+            data.keys().hasOnly(['widgets', 'visibleKpis', 'updatedBy', 'updatedByEmail', 'updatedAt']) &&
+            data.widgets is list && data.widgets.size() <= 40 && (data.widgets.size() == 0 || data.widgets[0] is map) &&
+            data.visibleKpis is list && data.visibleKpis.size() <= 4 && (data.visibleKpis.size() == 0 || data.visibleKpis[0] is string)
+          ) ||
+          (
+            settingId == 'sidebar_layout' &&
+            data.keys().hasAll(['items', 'updatedBy', 'updatedByEmail', 'updatedAt']) &&
+            data.keys().hasOnly(['items', 'updatedBy', 'updatedByEmail', 'updatedAt']) &&
+            data.items is list && data.items.size() >= 1 && data.items.size() <= 40 && data.items[0] is map
+          ) ||
+          (
+            settingId == 'session_security' &&
+            data.keys().hasAll([
+              'autoLogoutEnabled', 'idleTimeoutMinutes', 'applyOnMobile',
+              'applyOnTablet', 'applyOnDesktop', 'showCountdownWarning',
+              'updatedBy', 'updatedByEmail', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'autoLogoutEnabled', 'idleTimeoutMinutes', 'applyOnMobile',
+              'applyOnTablet', 'applyOnDesktop', 'showCountdownWarning',
+              'updatedBy', 'updatedByEmail', 'updatedAt'
+            ]) &&
+            data.autoLogoutEnabled is bool &&
+            data.idleTimeoutMinutes is int && data.idleTimeoutMinutes >= 1 && data.idleTimeoutMinutes <= 240 &&
+            data.applyOnMobile is bool &&
+            data.applyOnTablet is bool &&
+            data.applyOnDesktop is bool &&
+            data.showCountdownWarning is bool
+          ) ||
+          (
+            settingId == 'backup_schedule' &&
+            data.keys().hasAll([
+              'enabled', 'frequency', 'dayOfWeek', 'dayOfMonth', 'timeOfDay',
+              'autoDownloadWhenDue', 'lastBackupAt', 'lastBackupBy', 'lastBackupByEmail',
+              'lastBackupFileName', 'lastBackupItemCount', 'lastBackupHistoryCount',
+              'nextBackupAt', 'updatedBy', 'updatedByEmail', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'enabled', 'frequency', 'dayOfWeek', 'dayOfMonth', 'timeOfDay',
+              'autoDownloadWhenDue', 'lastBackupAt', 'lastBackupBy', 'lastBackupByEmail',
+              'lastBackupFileName', 'lastBackupItemCount', 'lastBackupHistoryCount',
+              'nextBackupAt', 'updatedBy', 'updatedByEmail', 'updatedAt'
+            ]) &&
+            data.enabled is bool &&
+            data.frequency is string && data.frequency in ['daily', 'weekly', 'biweekly', 'monthly'] &&
+            data.dayOfWeek is int && data.dayOfWeek >= 0 && data.dayOfWeek <= 6 &&
+            data.dayOfMonth is int && data.dayOfMonth >= 1 && data.dayOfMonth <= 28 &&
+            data.timeOfDay is string && data.timeOfDay.size() == 5 && data.timeOfDay.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
+            data.autoDownloadWhenDue is bool &&
+            data.lastBackupAt is string && data.lastBackupAt.size() <= 40 &&
+            data.lastBackupBy is string && data.lastBackupBy.size() <= 160 &&
+            data.lastBackupByEmail is string && data.lastBackupByEmail.size() <= 160 &&
+            data.lastBackupFileName is string && data.lastBackupFileName.size() <= 120 &&
+            data.lastBackupItemCount is int && data.lastBackupItemCount >= 0 &&
+            data.lastBackupHistoryCount is int && data.lastBackupHistoryCount >= 0 &&
+            data.nextBackupAt is string && data.nextBackupAt.size() <= 40
+          ) ||
+          (
+            settingId == 'category_schemas' &&
+            data.keys().hasAll(['schemas', 'updatedBy', 'updatedByEmail', 'updatedAt']) &&
+            data.keys().hasOnly(['schemas', 'updatedBy', 'updatedByEmail', 'updatedAt']) &&
+            data.schemas is map
+          ) ||
+          (
+            settingId == 'app_menu_controls' &&
+            data.keys().hasAll([
+              'showNotifications', 'showSoundToggle', 'showThemeToggle', 'showProfilePill',
+              'showQuickAddDropdown', 'showQuickAddButton', 'showBreadcrumb',
+              'showInputSubmenus', 'showInputQuickAddButton', 'showTableSubmenus', 'showManageSidebarShortcut',
+              'showCategoryTabs', 'showCategoryQuickAddButton', 'showViewModeSwitcher', 'showQrLayoutSwitcher',
+              'showDensityToggle', 'showActionsCustomizeButton', 'showAdvancedSearch', 'showSortDropdown',
+              'showStatusFilterTabs', 'showBulkActionsBar', 'showToolbarExport', 'showSeedSamplesButton',
+              'tableActionItems',
+              'showPdfButton', 'showCsvButton', 'showQrZipButton', 'showPrintButton',
+              'showGoogleSheetsShortcut', 'showLetterheadPanel', 'allowUserEditLetterhead',
+              'inputShowCategoryCards', 'inputShowRecentItems', 'inputShowViewTableLink', 'inputAllowCamera',
+              'inputAllowTemplateReuse', 'inputAllowKeepAdding', 'inputShowQrPreview',
+              'categoriesShowRestoreDefaults', 'categoriesShowQuickAdd', 'statusesShowRestoreDefaults',
+              'qrShowReorderReset', 'sheetsShowPreviewTab', 'sheetsShowExportTab', 'sheetsShowImportTab',
+              'sheetsAllowAutoSync', 'dbAllowBackup', 'dbAllowRestore', 'dbAllowFormat',
+              'movementShowRecordButton', 'movementShowCategoryTab', 'movementShowHistoryTab',
+              'movementShowTimelineTab', 'movementShowLocationsTab', 'movementShowUserPermissionsTab',
+              'movementShowLocationQuickPicker', 'movementAllowLocationCrud', 'movementAllowCsvExport',
+              'movementAllowBastPrint', 'movementAllowDeleteHistory',
+              'updatedBy', 'updatedByEmail', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'showNotifications', 'showSoundToggle', 'showThemeToggle', 'showProfilePill',
+              'showQuickAddDropdown', 'showQuickAddButton', 'showBreadcrumb',
+              'showInputSubmenus', 'showInputQuickAddButton', 'showTableSubmenus', 'showManageSidebarShortcut',
+              'showCategoryTabs', 'showCategoryQuickAddButton', 'showViewModeSwitcher', 'showQrLayoutSwitcher',
+              'showDensityToggle', 'showActionsCustomizeButton', 'showAdvancedSearch', 'showSortDropdown',
+              'showStatusFilterTabs', 'showBulkActionsBar', 'showToolbarExport', 'showSeedSamplesButton',
+              'tableActionItems',
+              'showPdfButton', 'showCsvButton', 'showQrZipButton', 'showPrintButton',
+              'showGoogleSheetsShortcut', 'showLetterheadPanel', 'allowUserEditLetterhead',
+              'inputShowCategoryCards', 'inputShowRecentItems', 'inputShowViewTableLink', 'inputAllowCamera',
+              'inputAllowTemplateReuse', 'inputAllowKeepAdding', 'inputShowQrPreview',
+              'categoriesShowRestoreDefaults', 'categoriesShowQuickAdd', 'statusesShowRestoreDefaults',
+              'qrShowReorderReset', 'sheetsShowPreviewTab', 'sheetsShowExportTab', 'sheetsShowImportTab',
+              'sheetsAllowAutoSync', 'dbAllowBackup', 'dbAllowRestore', 'dbAllowFormat',
+              'movementShowRecordButton', 'movementShowCategoryTab', 'movementShowHistoryTab',
+              'movementShowTimelineTab', 'movementShowLocationsTab', 'movementShowUserPermissionsTab',
+              'movementShowLocationQuickPicker', 'movementAllowLocationCrud', 'movementAllowCsvExport',
+              'movementAllowBastPrint', 'movementAllowDeleteHistory',
+              'updatedBy', 'updatedByEmail', 'updatedAt'
+            ]) &&
+            data.tableActionItems is list && data.tableActionItems.size() <= 30 && (data.tableActionItems.size() == 0 || data.tableActionItems[0] is map)
+          ) ||
+          (
+            settingId == 'letterhead_config' &&
+            data.keys().hasAll(['companyName', 'department', 'address', 'contact', 'reportTitle', 'signerTitle', 'updatedBy', 'updatedByEmail', 'updatedAt']) &&
+            data.keys().hasOnly([
+              'companyName', 'department', 'address', 'contact', 'reportTitle', 'reportSubtitle', 'customDocNumber',
+              'signerName', 'signerTitle',
+              'signatureLayout', 'signatureLocation', 'showSignatureDate', 'showSignerDocRef',
+              'signatureAlign', 'signatureSpaceSize',
+              'leftSignerHeader', 'leftSignerTitle', 'leftSignerName', 'leftSignerNip',
+              'middleSignerHeader', 'middleSignerTitle', 'middleSignerName', 'middleSignerNip',
+              'rightSignerHeader', 'rightSignerNip',
+              'showKopSurat', 'showKopLogo', 'kopLogoDataUrl', 'kopAlignment',
+              'footerNoteText', 'showPdfPageNumbers', 'watermarkText',
+              'showDocMetadata', 'showReportTitleHeader', 'showExecutiveSummary', 'showSummaryMatrix',
+              'showPicDistribution', 'showDetailTable', 'showExceptionsAppendix', 'showDocumentFooter',
+              'showNoColumn', 'showPhotoColumn', 'showKodeBarangColumn', 'showModelColumn',
+              'showCategoryColumn', 'showSnColumn', 'showPicColumn', 'showDateColumn',
+              'showStatusColumn', 'showItemNotesInTable', 'showQrColumn',
+              'printMarginPreset', 'printColorTheme', 'tableBorderStyle',
+              'showZebraStripes', 'repeatTableHeader', 'printSortBy',
+              'reportDensity', 'fontScale', 'tableQrSize', 'labelQrSize',
+              'showLabelHeader', 'labelGridColumns', 'labelBorderStyle',
+              'labelShowCompanyName', 'labelShowKode', 'labelShowModel',
+              'labelShowSn', 'labelShowStatus', 'labelShowPicDate',
+              'updatedBy', 'updatedByEmail', 'updatedAt'
+            ]) &&
+            data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+            data.department is string && data.department.size() >= 1 && data.department.size() <= 160 &&
+            data.address is string && data.address.size() <= 240 &&
+            data.contact is string && data.contact.size() <= 240 &&
+            data.reportTitle is string && data.reportTitle.size() >= 1 && data.reportTitle.size() <= 160 &&
+            data.signerTitle is string && data.signerTitle.size() <= 160 &&
+            (!('kopLogoDataUrl' in data) || (data.kopLogoDataUrl is string && data.kopLogoDataUrl.size() <= 350000))
+          )
+        );
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'namaBarang', 'modelBarang', 'snBarang', 'pengguna',
+          'gambar', 'qrcode', 'tanggal', 'statusBarang', 'jumlahBarang',
+          'minStok', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'namaBarang', 'modelBarang', 'kodeBarang', 'ipAddress',
+          'noSimCard', 'idRadio', 'snBarang', 'pengguna', 'lokasiBarang',
+          'gambar', 'gambarList', 'qrcode', 'tanggal', 'statusBarang',
+          'keterangan', 'penggantiAda', 'snPengganti', 'jumlahBarang', 'minStok', 'allowedForUserMovement',
+          'customAttributes', 'lastStatusChangedBy', 'lastStatusChangedByEmail',
+          'lastStatusChangedByUid', 'lastStatusChangedAt', 'lastActionBy',
+          'lastActionByEmail', 'lastActionLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 120 &&
+        data.modelBarang is string && data.modelBarang.size() >= 1 && data.modelBarang.size() <= 120 &&
+        (!('kodeBarang' in data) || data.kodeBarang == null || (data.kodeBarang is string && data.kodeBarang.size() <= 80)) &&
+        (!('ipAddress' in data) || data.ipAddress == null || (data.ipAddress is string && data.ipAddress.size() <= 60)) &&
+        (!('noSimCard' in data) || data.noSimCard == null || (data.noSimCard is string && data.noSimCard.size() <= 60)) &&
+        (!('idRadio' in data) || data.idRadio == null || (data.idRadio is string && data.idRadio.size() <= 60)) &&
+        data.snBarang is string && data.snBarang.size() >= 1 && data.snBarang.size() <= 80 &&
+        data.pengguna is string && data.pengguna.size() <= 120 &&
+        (!('lokasiBarang' in data) || data.lokasiBarang == null || (data.lokasiBarang is string && data.lokasiBarang.size() <= 160)) &&
+        data.gambar is string && data.gambar.size() <= 350000 &&
+        (!('gambarList' in data) || data.gambarList == null || (
+          data.gambarList is list &&
+          data.gambarList.size() <= 5 &&
+          (data.gambarList.size() == 0 || (data.gambarList[0] is string && data.gambarList[0].size() <= 350000))
+        )) &&
+        data.qrcode is string && data.qrcode.size() >= 1 && data.qrcode.size() <= 200 &&
+        isValidDateOrDateTime(data.tanggal) &&
+        data.statusBarang is string && data.statusBarang.size() >= 1 && data.statusBarang.size() <= 60 &&
+        (!('keterangan' in data) || data.keterangan == null || (data.keterangan is string && data.keterangan.size() <= 500)) &&
+        (!('penggantiAda' in data) || data.penggantiAda == null || data.penggantiAda is bool) &&
+        (!('snPengganti' in data) || data.snPengganti == null || (data.snPengganti is string && data.snPengganti.size() <= 80)) &&
+        data.jumlahBarang is int && data.jumlahBarang >= 0 && data.jumlahBarang <= 1000000 &&
+        data.minStok is int && data.minStok >= 0 && data.minStok <= 1000000 &&
+        (!('allowedForUserMovement' in data) || data.allowedForUserMovement == null || data.allowedForUserMovement is bool) &&
+        (!('customAttributes' in data) || data.customAttributes == null || data.customAttributes is map) &&
+        (!('lastStatusChangedBy' in data) || data.lastStatusChangedBy == null || (data.lastStatusChangedBy is string && data.lastStatusChangedBy.size() <= 160)) &&
+        (!('lastStatusChangedByEmail' in data) || data.lastStatusChangedByEmail == null || (data.lastStatusChangedByEmail is string && data.lastStatusChangedByEmail.size() <= 160)) &&
+        (!('lastStatusChangedByUid' in data) || data.lastStatusChangedByUid == null || (data.lastStatusChangedByUid is string && data.lastStatusChangedByUid.size() <= 128)) &&
+        (!('lastStatusChangedAt' in data) || data.lastStatusChangedAt == null || (data.lastStatusChangedAt is string && data.lastStatusChangedAt.size() <= 40)) &&
+        (!('lastActionBy' in data) || data.lastActionBy == null || (data.lastActionBy is string && data.lastActionBy.size() <= 160)) &&
+        (!('lastActionByEmail' in data) || data.lastActionByEmail == null || (data.lastActionByEmail is string && data.lastActionByEmail.size() <= 160)) &&
+        (!('lastActionLabel' in data) || data.lastActionLabel == null || (data.lastActionLabel is string && data.lastActionLabel.size() <= 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryHistory(data, parentItemId) {
+      return data.keys().hasAll([
+          'itemId', 'ownerId', 'changedBy', 'changedByEmail', 'tanggal',
+          'fieldChanged', 'previousPengguna', 'newPengguna',
+          'previousStatus', 'newStatus', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'itemId', 'ownerId', 'changedBy', 'changedByEmail', 'changedByUid',
+          'tanggal', 'fieldChanged', 'previousPengguna', 'newPengguna',
+          'previousStatus', 'newStatus', 'changeSummary', 'createdAt'
+        ]) &&
+        data.itemId is string && data.itemId == parentItemId &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.changedBy is string && data.changedBy.size() >= 1 && data.changedBy.size() <= 160 &&
+        data.changedByEmail is string && data.changedByEmail.size() <= 160 &&
+        (!('changedByUid' in data) || (data.changedByUid is string && data.changedByUid.size() <= 128)) &&
+        isValidDateOnly(data.tanggal) &&
+        data.fieldChanged is string && data.fieldChanged in ['pengguna', 'statusBarang', 'keduanya', 'dibuat', 'dataBarang', 'dihapus'] &&
+        data.previousPengguna is string && data.previousPengguna.size() <= 120 &&
+        data.newPengguna is string && data.newPengguna.size() <= 120 &&
+        data.previousStatus is string && data.previousStatus.size() <= 60 &&
+        data.newStatus is string && data.newStatus.size() >= 1 && data.newStatus.size() <= 60 &&
+        (!('changeSummary' in data) || (data.changeSummary is string && data.changeSummary.size() <= 400)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'itemId', 'ownerId', 'changedBy', 'changedByEmail', 'tanggal',
+          'fieldChanged', 'previousPengguna', 'newPengguna',
+          'previousStatus', 'newStatus', 'itemName', 'itemModel',
+          'itemSn', 'isDeletedItem', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'itemId', 'ownerId', 'changedBy', 'changedByEmail', 'changedByUid',
+          'tanggal', 'fieldChanged', 'previousPengguna', 'newPengguna',
+          'previousStatus', 'newStatus', 'changeSummary',
+          'itemName', 'itemModel', 'itemSn', 'isDeletedItem', 'createdAt'
+        ]) &&
+        data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.changedBy is string && data.changedBy.size() >= 1 && data.changedBy.size() <= 160 &&
+        data.changedByEmail is string && data.changedByEmail.size() <= 160 &&
+        (!('changedByUid' in data) || (data.changedByUid is string && data.changedByUid.size() <= 128)) &&
+        isValidDateOnly(data.tanggal) &&
+        data.fieldChanged is string && data.fieldChanged in ['pengguna', 'statusBarang', 'keduanya', 'dibuat', 'dataBarang', 'dihapus'] &&
+        data.previousPengguna is string && data.previousPengguna.size() <= 120 &&
+        data.newPengguna is string && data.newPengguna.size() <= 120 &&
+        data.previousStatus is string && data.previousStatus.size() <= 60 &&
+        data.newStatus is string && data.newStatus.size() >= 1 && data.newStatus.size() <= 60 &&
+        (!('changeSummary' in data) || (data.changeSummary is string && data.changeSummary.size() <= 400)) &&
+        data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120 &&
+        data.itemModel is string && data.itemModel.size() <= 120 &&
+        data.itemSn is string && data.itemSn.size() >= 1 && data.itemSn.size() <= 80 &&
+        data.isDeletedItem is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidInventoryStatus(data) {
+      return data.keys().hasAll([
+          'ownerId', 'namaStatus', 'kodeStatus', 'warna', 'ikon',
+          'keterangan', 'urutan', 'aktif', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'namaStatus', 'kodeStatus', 'warna', 'ikon',
+          'keterangan', 'urutan', 'aktif', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.namaStatus is string && data.namaStatus.size() >= 1 && data.namaStatus.size() <= 60 &&
+        data.kodeStatus is string && data.kodeStatus.size() >= 1 && data.kodeStatus.size() <= 24 &&
+        isValidColorKey(data.warna) &&
+        isValidIconKey(data.ikon) &&
+        data.keterangan is string && data.keterangan.size() <= 240 &&
+        data.urutan is int && data.urutan >= 0 && data.urutan <= 1000 &&
+        data.aktif is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryCategory(data) {
+      return data.keys().hasAll([
+          'ownerId', 'slug', 'namaKategori', 'kodeKategori', 'warna', 'ikon',
+          'keterangan', 'modelSaran', 'kataKunci', 'urutan', 'aktif',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'slug', 'namaKategori', 'kodeKategori', 'warna', 'ikon',
+          'keterangan', 'modelSaran', 'kataKunci', 'urutan', 'aktif',
+          'customSchema', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 40 && data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.namaKategori is string && data.namaKategori.size() >= 1 && data.namaKategori.size() <= 120 &&
+        data.kodeKategori is string && data.kodeKategori.size() >= 1 && data.kodeKategori.size() <= 24 &&
+        isValidColorKey(data.warna) &&
+        isValidIconKey(data.ikon) &&
+        data.keterangan is string && data.keterangan.size() <= 240 &&
+        data.modelSaran is list && data.modelSaran.size() <= 15 && (data.modelSaran.size() == 0 || (data.modelSaran[0] is string && data.modelSaran[0].size() <= 80)) &&
+        data.kataKunci is list && data.kataKunci.size() <= 20 && (data.kataKunci.size() == 0 || (data.kataKunci[0] is string && data.kataKunci[0].size() <= 60)) &&
+        data.urutan is int && data.urutan >= 0 && data.urutan <= 1000 &&
+        data.aktif is bool &&
+        (!('customSchema' in data) || data.customSchema == null || data.customSchema is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotifikasi(data) {
+      return data.keys().hasAll([
+          'tipe', 'judul', 'pesan', 'level', 'itemId', 'namaBarang',
+          'snBarang', 'isPenting', 'dibuatOleh', 'dibaca', 'tanggal', 'jam', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tipe', 'judul', 'pesan', 'level', 'itemId', 'namaBarang', 'kodeBarang',
+          'snBarang', 'kategori', 'statusSebelum', 'statusSesudah', 'isPenting',
+          'dibuatOleh', 'dibuatOlehEmail', 'dibuatOlehUid', 'dibaca', 'dibacaAt',
+          'dibacaOleh', 'tanggal', 'jam', 'createdAt'
+        ]) &&
+        data.tipe is string && data.tipe in ['penambahan_barang', 'perubahan_status', 'peringatan', 'info'] &&
+        data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160 &&
+        data.pesan is string && data.pesan.size() >= 1 && data.pesan.size() <= 500 &&
+        data.level is string && data.level in ['info', 'penting', 'kritis'] &&
+        data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 &&
+        data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 160 &&
+        (!('kodeBarang' in data) || (data.kodeBarang is string && data.kodeBarang.size() <= 80)) &&
+        data.snBarang is string && data.snBarang.size() <= 80 &&
+        (!('kategori' in data) || (data.kategori is string && data.kategori.size() <= 120)) &&
+        (!('statusSebelum' in data) || (data.statusSebelum is string && data.statusSebelum.size() <= 60)) &&
+        (!('statusSesudah' in data) || (data.statusSesudah is string && data.statusSesudah.size() <= 60)) &&
+        data.isPenting is bool &&
+        data.dibuatOleh is string && data.dibuatOleh.size() >= 1 && data.dibuatOleh.size() <= 160 &&
+        (!('dibuatOlehEmail' in data) || (data.dibuatOlehEmail is string && data.dibuatOlehEmail.size() <= 160)) &&
+        (!('dibuatOlehUid' in data) || (data.dibuatOlehUid is string && data.dibuatOlehUid.size() <= 128)) &&
+        data.dibaca is bool &&
+        (!('dibacaAt' in data) || (data.dibacaAt is string && data.dibacaAt.size() <= 40)) &&
+        (!('dibacaOleh' in data) || (data.dibacaOleh is string && data.dibacaOleh.size() <= 128)) &&
+        isValidDateOnly(data.tanggal) &&
+        data.jam is string && data.jam.size() >= 5 && data.jam.size() <= 8 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidItemMovement(data) {
+      return data.keys().hasAll(['itemId', 'namaBarang', 'siapa', 'dimana', 'kapan', 'createdAt']) &&
+        data.keys().hasOnly([
+          'itemId', 'kodeBarang', 'namaBarang', 'siapa', 'dimana', 'kapan',
+          'fotoBukti', 'keterangan', 'tipeMutasi', 'lokasiAsal', 'nomorReferensi',
+          'penerima', 'kondisiBarang', 'penggunaBarang', 'syncMasterPengguna',
+          'createdByEmail', 'createdAt'
+        ]) &&
+        isValidId(data.itemId) &&
+        (!('kodeBarang' in data) || (data.kodeBarang is string && data.kodeBarang.size() <= 80)) &&
+        data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 160 &&
+        data.siapa is string && data.siapa.size() >= 1 && data.siapa.size() <= 160 &&
+        data.dimana is string && data.dimana.size() >= 1 && data.dimana.size() <= 160 &&
+        data.kapan is string && data.kapan.size() >= 1 && data.kapan.size() <= 40 &&
+        (!('fotoBukti' in data) || (data.fotoBukti is string && data.fotoBukti.size() <= 350000)) &&
+        (!('keterangan' in data) || (data.keterangan is string && data.keterangan.size() <= 500)) &&
+        (!('tipeMutasi' in data) || (data.tipeMutasi is string && data.tipeMutasi.size() <= 120)) &&
+        (!('lokasiAsal' in data) || (data.lokasiAsal is string && data.lokasiAsal.size() <= 160)) &&
+        (!('nomorReferensi' in data) || (data.nomorReferensi is string && data.nomorReferensi.size() <= 80)) &&
+        (!('penerima' in data) || (data.penerima is string && data.penerima.size() <= 160)) &&
+        (!('kondisiBarang' in data) || (data.kondisiBarang is string && data.kondisiBarang.size() <= 80)) &&
+        (!('penggunaBarang' in data) || (data.penggunaBarang is string && data.penggunaBarang.size() <= 120)) &&
+        (!('syncMasterPengguna' in data) || data.syncMasterPengguna is bool) &&
+        (!('createdByEmail' in data) || (data.createdByEmail is string && data.createdByEmail.size() <= 160)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMasterLocation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'kode', 'nama', 'kategori', 'gedung', 'lantaiZona',
+          'pic', 'kontak', 'akses', 'kapasitas', 'status', 'deskripsi',
+          'urutan', 'isDefault', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'kode', 'nama', 'kategori', 'gedung', 'lantaiZona',
+          'pic', 'kontak', 'akses', 'kapasitas', 'status', 'deskripsi',
+          'urutan', 'isDefault', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.kode is string && data.kode.size() >= 1 && data.kode.size() <= 40 &&
+        data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 160 &&
+        data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 80 &&
+        data.gedung is string && data.gedung.size() >= 1 && data.gedung.size() <= 120 &&
+        data.lantaiZona is string && data.lantaiZona.size() <= 120 &&
+        data.pic is string && data.pic.size() <= 120 &&
+        data.kontak is string && data.kontak.size() <= 80 &&
+        data.akses is string && data.akses.size() <= 120 &&
+        data.kapasitas is string && data.kapasitas.size() <= 120 &&
+        data.status is string && data.status in [
+          'Aktif / Siaga', 'Kapasitas Penuh', 'Siaga 24 Jam', 'Maintenance / Terbatas'
+        ] &&
+        data.deskripsi is string && data.deskripsi.size() <= 400 &&
+        data.urutan is int && data.urutan >= 0 && data.urutan <= 10000 &&
+        data.isDefault is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMovementLocation(data) {
+      return data.keys().hasAll([
+          'kodeLokasi', 'namaLokasi', 'gedung', 'lantai', 'ruangan',
+          'departemen', 'detailPosisi', 'keterangan', 'aktif',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'kodeLokasi', 'namaLokasi', 'gedung', 'lantai', 'ruangan',
+          'departemen', 'detailPosisi', 'keterangan', 'aktif',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.kodeLokasi is string && data.kodeLokasi.size() >= 1 && data.kodeLokasi.size() <= 80 &&
+        data.namaLokasi is string && data.namaLokasi.size() >= 1 && data.namaLokasi.size() <= 160 &&
+        data.gedung is string && data.gedung.size() <= 120 &&
+        data.lantai is string && data.lantai.size() <= 120 &&
+        data.ruangan is string && data.ruangan.size() <= 120 &&
+        data.departemen is string && data.departemen.size() <= 120 &&
+        data.detailPosisi is string && data.detailPosisi.size() <= 240 &&
+        data.keterangan is string && data.keterangan.size() <= 500 &&
+        data.aktif is bool &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMovementItemConfig(data, docId) {
+      return data.keys().hasAll([
+          'itemId', 'kodeBarang', 'namaBarang', 'kategori', 'merek', 'tipe',
+          'nomorSeri', 'jumlah', 'satuan', 'kondisiTerakhir', 'fotoUtama',
+          'isActiveForMovement', 'isSoftDeleted', 'allowMovementUpdate',
+          'allowUserEditQtyOrCondition', 'requireProcessPhoto', 'requireHandoverPhoto',
+          'currentLocationId', 'currentLocationName', 'currentGedung', 'currentLantai',
+          'currentRuangan', 'currentDepartemen', 'currentDetailPosisi',
+          'allowedUserUids', 'allowedUserEmails', 'activeTransactionId',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'itemId', 'kodeBarang', 'namaBarang', 'kategori', 'merek', 'tipe',
+          'nomorSeri', 'jumlah', 'satuan', 'kondisiTerakhir', 'fotoUtama',
+          'isActiveForMovement', 'isSoftDeleted', 'allowMovementUpdate',
+          'allowUserEditQtyOrCondition', 'requireProcessPhoto', 'requireHandoverPhoto',
+          'currentLocationId', 'currentLocationName', 'currentGedung', 'currentLantai',
+          'currentRuangan', 'currentDepartemen', 'currentDetailPosisi',
+          'allowedUserUids', 'allowedUserEmails', 'activeTransactionId',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.itemId is string && data.itemId == docId &&
+        data.kodeBarang is string && data.kodeBarang.size() >= 1 && data.kodeBarang.size() <= 80 &&
+        data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 160 &&
+        data.kategori is string && data.kategori.size() <= 120 &&
+        data.merek is string && data.merek.size() <= 120 &&
+        data.tipe is string && data.tipe.size() <= 120 &&
+        data.nomorSeri is string && data.nomorSeri.size() <= 80 &&
+        data.jumlah is int && data.jumlah >= 0 && data.jumlah <= 1000000 &&
+        data.satuan is string && data.satuan.size() >= 1 && data.satuan.size() <= 40 &&
+        data.kondisiTerakhir is string && data.kondisiTerakhir.size() >= 1 && data.kondisiTerakhir.size() <= 60 &&
+        data.fotoUtama is string && data.fotoUtama.size() <= 350000 &&
+        data.isActiveForMovement is bool &&
+        data.isSoftDeleted is bool &&
+        data.allowMovementUpdate is bool &&
+        data.allowUserEditQtyOrCondition is bool &&
+        data.requireProcessPhoto is bool &&
+        data.requireHandoverPhoto is bool &&
+        data.currentLocationId is string && data.currentLocationId.size() <= 128 &&
+        data.currentLocationName is string && data.currentLocationName.size() >= 1 && data.currentLocationName.size() <= 160 &&
+        data.currentGedung is string && data.currentGedung.size() <= 120 &&
+        data.currentLantai is string && data.currentLantai.size() <= 120 &&
+        data.currentRuangan is string && data.currentRuangan.size() <= 120 &&
+        data.currentDepartemen is string && data.currentDepartemen.size() <= 120 &&
+        data.currentDetailPosisi is string && data.currentDetailPosisi.size() <= 240 &&
+        data.allowedUserUids is list && data.allowedUserUids.size() <= 100 && (data.allowedUserUids.size() == 0 || (data.allowedUserUids[0] is string && data.allowedUserUids[0].size() <= 128)) &&
+        data.allowedUserEmails is list && data.allowedUserEmails.size() <= 100 && (data.allowedUserEmails.size() == 0 || (data.allowedUserEmails[0] is string && data.allowedUserEmails[0].size() <= 160)) &&
+        data.activeTransactionId is string && data.activeTransactionId.size() <= 128 &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMovementTransaction(data) {
+      return data.keys().hasAll([
+          'transactionCode', 'itemId', 'kodeBarang', 'namaBarang', 'kategori', 'merek', 'tipe', 'nomorSeri',
+          'jumlah', 'jumlahSesudah', 'satuan', 'kondisiTerakhir', 'kondisiSesudah', 'fotoBarang',
+          'petugasUid', 'petugasNama', 'petugasEmail', 'petugasJabatan', 'petugasDepartemen',
+          'penerimaNama', 'penerimaId', 'penanggungJawabNama', 'penyerahNama',
+          'lokasiAsalId', 'lokasiAsalNama', 'lokasiTujuanId', 'lokasiTujuanNama',
+          'gedung', 'lantai', 'ruangan', 'departemen', 'detailPosisi',
+          'tanggalPergerakan', 'jamPergerakan', 'tanggalPenerimaan', 'jamPenerimaan',
+          'submittedAt', 'updatedAt', 'alasanPergerakan', 'keteranganTambahan',
+          'photoCountBefore', 'photoCountProcess', 'photoCountAfter', 'photoCountHandover',
+          'coverPhotoBefore', 'coverPhotoAfter', 'status',
+          'adminReviewerUid', 'adminReviewerName', 'adminReviewerEmail', 'adminNote',
+          'rejectionReason', 'correctionNote', 'isCorrectedByAudit', 'auditCorrectionNote'
+        ]) &&
+        data.keys().hasOnly([
+          'transactionCode', 'itemId', 'kodeBarang', 'namaBarang', 'kategori', 'merek', 'tipe', 'nomorSeri',
+          'jumlah', 'jumlahSesudah', 'satuan', 'kondisiTerakhir', 'kondisiSesudah', 'fotoBarang',
+          'petugasUid', 'petugasNama', 'petugasEmail', 'petugasJabatan', 'petugasDepartemen',
+          'penerimaNama', 'penerimaId', 'penanggungJawabNama', 'penyerahNama',
+          'lokasiAsalId', 'lokasiAsalNama', 'lokasiTujuanId', 'lokasiTujuanNama',
+          'gedung', 'lantai', 'ruangan', 'departemen', 'detailPosisi',
+          'tanggalPergerakan', 'jamPergerakan', 'tanggalPenerimaan', 'jamPenerimaan',
+          'submittedAt', 'approvedAt', 'completedAt', 'updatedAt', 'alasanPergerakan', 'keteranganTambahan',
+          'photoCountBefore', 'photoCountProcess', 'photoCountAfter', 'photoCountHandover',
+          'coverPhotoBefore', 'coverPhotoAfter', 'status',
+          'adminReviewerUid', 'adminReviewerName', 'adminReviewerEmail', 'adminNote',
+          'rejectionReason', 'correctionNote', 'isCorrectedByAudit', 'auditCorrectionNote'
+        ]) &&
+        data.transactionCode is string && data.transactionCode.size() >= 1 && data.transactionCode.size() <= 128 &&
+        isValidId(data.itemId) &&
+        data.kodeBarang is string && data.kodeBarang.size() >= 1 && data.kodeBarang.size() <= 80 &&
+        data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 160 &&
+        data.petugasUid is string && data.petugasUid.size() >= 1 && data.petugasUid.size() <= 128 &&
+        data.petugasNama is string && data.petugasNama.size() >= 1 && data.petugasNama.size() <= 160 &&
+        data.penerimaNama is string && data.penerimaNama.size() >= 1 && data.penerimaNama.size() <= 160 &&
+        data.lokasiAsalNama is string && data.lokasiAsalNama.size() >= 1 && data.lokasiAsalNama.size() <= 160 &&
+        data.lokasiTujuanId is string && data.lokasiTujuanId.size() >= 1 && data.lokasiTujuanId.size() <= 128 &&
+        data.lokasiTujuanNama is string && data.lokasiTujuanNama.size() >= 1 && data.lokasiTujuanNama.size() <= 160 &&
+        isValidDateOnly(data.tanggalPergerakan) &&
+        data.jamPergerakan is string && data.jamPergerakan.size() == 5 &&
+        data.alasanPergerakan is string && data.alasanPergerakan in [
+          'Pemindahan lokasi', 'Pengiriman ke bagian lain', 'Penggunaan operasional',
+          'Pengembalian barang', 'Perbaikan', 'Peminjaman', 'Alasan lainnya'
+        ] &&
+        data.status is string && data.status in [
+          'Menunggu Persetujuan', 'Perlu Perbaikan', 'Disetujui', 'Ditolak', 'Selesai'
+        ] &&
+        data.jumlah is int && data.jumlah >= 0 &&
+        data.jumlahSesudah is int && data.jumlahSesudah >= 0 &&
+        data.photoCountBefore is int && data.photoCountBefore >= 0 &&
+        data.photoCountProcess is int && data.photoCountProcess >= 0 &&
+        data.photoCountAfter is int && data.photoCountAfter >= 0 &&
+        data.photoCountHandover is int && data.photoCountHandover >= 0 &&
+        data.isCorrectedByAudit is bool &&
+        data.submittedAt is timestamp &&
+        (!('approvedAt' in data) || data.approvedAt == null || data.approvedAt is timestamp) &&
+        (!('completedAt' in data) || data.completedAt == null || data.completedAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMovementPhoto(data, txId) {
+      return data.keys().hasAll([
+          'transactionId', 'itemId', 'petugasUid', 'jenisFoto', 'imageDataUrl',
+          'caption', 'documentedAt', 'uploadedByUid', 'uploadedByName', 'uploadedByEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'transactionId', 'itemId', 'petugasUid', 'jenisFoto', 'imageDataUrl',
+          'caption', 'documentedAt', 'uploadedByUid', 'uploadedByName', 'uploadedByEmail', 'createdAt'
+        ]) &&
+        data.transactionId is string && data.transactionId == txId &&
+        isValidId(data.itemId) &&
+        data.petugasUid is string && data.petugasUid.size() >= 1 && data.petugasUid.size() <= 128 &&
+        data.jenisFoto is string && data.jenisFoto in ['sebelum', 'proses', 'sesudah', 'serah_terima'] &&
+        data.imageDataUrl is string && data.imageDataUrl.size() >= 1 && data.imageDataUrl.size() <= 350000 &&
+        data.caption is string && data.caption.size() <= 240 &&
+        data.documentedAt is string && data.documentedAt.size() >= 1 && data.documentedAt.size() <= 40 &&
+        data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128 &&
+        data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 160 &&
+        data.uploadedByEmail is string && data.uploadedByEmail.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMovementHistory(data) {
+      return data.keys().hasAll([
+          'transactionId', 'itemId', 'kodeBarang', 'namaBarang', 'kategori',
+          'petugasUid', 'petugasNama', 'penerimaNama', 'actorUid', 'actorName',
+          'actorEmail', 'actorRole', 'actionType', 'status', 'lokasiAsal',
+          'lokasiTujuan', 'alasanPergerakan', 'keterangan', 'coverPhoto',
+          'photoCount', 'snapshotDate', 'snapshotTime', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'transactionId', 'itemId', 'kodeBarang', 'namaBarang', 'kategori',
+          'petugasUid', 'petugasNama', 'penerimaNama', 'actorUid', 'actorName',
+          'actorEmail', 'actorRole', 'actionType', 'status', 'lokasiAsal',
+          'lokasiTujuan', 'alasanPergerakan', 'keterangan', 'coverPhoto',
+          'photoCount', 'snapshotDate', 'snapshotTime', 'createdAt'
+        ]) &&
+        isValidId(data.transactionId) &&
+        isValidId(data.itemId) &&
+        data.kodeBarang is string && data.kodeBarang.size() >= 1 && data.kodeBarang.size() <= 80 &&
+        data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 160 &&
+        data.petugasUid is string && data.petugasUid.size() >= 1 && data.petugasUid.size() <= 128 &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actionType is string && data.actionType in [
+          'registered', 'submitted', 'resubmitted', 'approved', 'rejected',
+          'revision_requested', 'received_completed', 'audit_corrected'
+        ] &&
+        data.status is string && data.status in [
+          'Terdaftar', 'Menunggu Persetujuan', 'Perlu Perbaikan', 'Disetujui', 'Ditolak', 'Selesai'
+        ] &&
+        data.photoCount is int && data.photoCount >= 0 &&
+        isValidDateOnly(data.snapshotDate) &&
+        data.snapshotTime is string && data.snapshotTime.size() == 5 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMovementNotification(data) {
+      return data.keys().hasAll([
+          'recipientUid', 'type', 'title', 'message', 'transactionId', 'itemId',
+          'kodeBarang', 'namaBarang', 'petugasNama', 'actorUid', 'activityTimeText',
+          'isRead', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recipientUid', 'type', 'title', 'message', 'transactionId', 'itemId',
+          'kodeBarang', 'namaBarang', 'petugasNama', 'actorUid', 'activityTimeText',
+          'isRead', 'createdAt'
+        ]) &&
+        data.recipientUid is string && data.recipientUid.size() >= 1 && data.recipientUid.size() <= 128 &&
+        data.type is string && data.type in [
+          'submitted', 'approval_request', 'approved', 'rejected',
+          'revision_requested', 'received', 'completed'
+        ] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+        isValidId(data.transactionId) &&
+        isValidId(data.itemId) &&
+        data.kodeBarang is string && data.kodeBarang.size() >= 1 && data.kodeBarang.size() <= 80 &&
+        data.namaBarang is string && data.namaBarang.size() >= 1 && data.namaBarang.size() <= 160 &&
+        data.petugasNama is string && data.petugasNama.size() >= 1 && data.petugasNama.size() <= 160 &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.activityTimeText is string && data.activityTimeText.size() >= 1 && data.activityTimeText.size() <= 40 &&
+        data.isRead is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMovementAuditLog(data) {
+      return data.keys().hasAll([
+          'actorUid', 'actorName', 'actorEmail', 'action', 'targetCollection',
+          'targetId', 'kodeBarang', 'namaBarang', 'beforeSummary', 'afterSummary',
+          'reason', 'userAgent', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'actorUid', 'actorName', 'actorEmail', 'action', 'targetCollection',
+          'targetId', 'kodeBarang', 'namaBarang', 'beforeSummary', 'afterSummary',
+          'reason', 'userAgent', 'createdAt'
+        ]) &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 160 &&
+        data.actorEmail is string && data.actorEmail.size() <= 160 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.targetCollection is string && data.targetCollection.size() >= 1 && data.targetCollection.size() <= 80 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.kodeBarang is string && data.kodeBarang.size() <= 80 &&
+        data.namaBarang is string && data.namaBarang.size() <= 160 &&
+        data.beforeSummary is string && data.beforeSummary.size() <= 500 &&
+        data.afterSummary is string && data.afterSummary.size() <= 500 &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500 &&
+        data.userAgent is string && data.userAgent.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION MATCH BLOCKS (Every Active & Blueprint Collection Covered)
+    // =========================================================================
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (
+        request.auth.uid == userId || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == userId && matchesSelfSignupRole(incoming()))
+        );
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidUserProfile(incoming(), userId) &&
+        (!('uid' in existing()) || !(existing().uid is string) || existing().uid == '' || incoming().uid == existing().uid) &&
+        (!('email' in existing()) || !(existing().email is string) || existing().email.size() < 3 || incoming().email == existing().email) &&
+        (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt) &&
+        incoming().updatedAt == request.time &&
+        (!isRootFounderEmail(incoming().email.lower()) || (incoming().role == 'admin' && incoming().isActive == true)) &&
+        (
+          (
+            isBootstrappedAdmin() &&
+            (!isRootFounderEmail(incoming().email.lower()) || (incoming().role == 'admin' && incoming().isActive == true))
+          ) ||
+          (
+            isAdmin() &&
+            !isDesignatedPrimaryAdminEmail(incoming().email.lower()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'uid', 'email', 'displayName', 'role', 'isActive', 'department', 'jobTitle',
+              'phone', 'location', 'bio', 'photoDataUrl',
+              'categoryAccessMode', 'categoryPermissions', 'qrCardsOrder', 'createdAt', 'updatedAt'
+            ]) &&
+            (request.auth.uid != userId || (
+              'role' in existing() && incoming().role == existing().role &&
+              'isActive' in existing() && incoming().isActive == existing().isActive
+            ))
+          ) ||
+          (
+            request.auth.uid == userId &&
+            isActiveUser() &&
+            ('role' in existing()) && incoming().role == existing().role &&
+            ('isActive' in existing()) && incoming().isActive == existing().isActive &&
+            (('email' in existing() && existing().email is string && existing().email.size() >= 3) || incoming().email.lower() == authEmail()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'uid', 'email', 'displayName', 'phone', 'department', 'jobTitle',
+              'location', 'bio', 'photoDataUrl', 'qrCardsOrder', 'createdAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            request.auth.uid == userId &&
+            isBootstrappedAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role', 'isActive', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) &&
+        isAdmin() &&
+        userId != request.auth.uid && (
+          !('email' in existing()) ||
+          !(existing().email is string) || (
+            !isRootFounderEmail(existing().email.lower()) &&
+            (isBootstrappedAdmin() || !isDesignatedPrimaryAdminEmail(existing().email.lower()))
+          )
+        );
+    }
+
+    match /user_invites/{inviteId} {
+      allow get: if isValidId(inviteId) && isVerifiedUser() && (
+        isBootstrappedAdmin() ||
+        (authEmail().size() >= 3 && inviteId == inviteKeyForEmail(authEmail()))
+      );
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(inviteId) &&
+        isBootstrappedAdmin() &&
+        isValidUserInvite(incoming(), inviteId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(inviteId) &&
+        isBootstrappedAdmin() &&
+        isValidUserInvite(incoming(), inviteId) &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'isActive', 'categoryAccessMode',
+          'categoryPermissions', 'department', 'jobTitle', 'updatedAt'
+        ]);
+      allow delete: if isValidId(inviteId) && isBootstrappedAdmin();
+    }
+
+    match /primary_admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerifiedUser() && (
+        isBootstrappedAdmin() ||
+        (authEmail().size() >= 3 && adminId == inviteKeyForEmail(authEmail()))
+      );
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(adminId) &&
+        isBootstrappedAdmin() &&
+        isValidPrimaryAdmin(incoming(), adminId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(adminId) &&
+        isBootstrappedAdmin() &&
+        isValidPrimaryAdmin(incoming(), adminId) &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'isActive', 'department', 'jobTitle', 'updatedAt'
+        ]);
+      allow delete: if isValidId(adminId) &&
+        isBootstrappedAdmin() && (
+          !('email' in existing()) ||
+          !(existing().email is string) ||
+          !isRootFounderEmail(existing().email.lower())
+        );
+    }
+
+    match /app_settings/{settingId} {
+      allow get: if isValidId(settingId) && isVerifiedUser() && (
+        settingId == 'role_permissions' || isActiveUser()
+      );
+      allow list: if false;
+      allow create, update: if isValidId(settingId) &&
+        isValidAppSetting(settingId, incoming()) &&
+        incoming().updatedAt == request.time && (
+          (settingId == 'backup_schedule' && isAdmin()) ||
+          (settingId in [
+            'role_permissions', 'dashboard_layout', 'sidebar_layout',
+            'app_menu_controls', 'category_schemas', 'session_security', 'letterhead_config'
+          ] && isBootstrappedAdmin())
+        );
+      allow delete: if isValidId(settingId) && isBootstrappedAdmin();
+    }
+
+    match /inventory_items/{itemId} {
+      allow get: if isValidId(itemId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(itemId) && (
+        isAdmin() || (
+          hasRoleCapability('canCreate') &&
+          isValidInventoryItem(incoming()) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time
+        )
+      );
+      allow update: if isValidId(itemId) && (
+        isAdmin() || (
+          isValidInventoryItem(incoming()) &&
+          (
+            incoming().ownerId == existing().ownerId ||
+            ((!('ownerId' in existing()) || !(existing().ownerId is string) || existing().ownerId == '') && incoming().ownerId == request.auth.uid)
+          ) &&
+          (
+            incoming().createdAt == existing().createdAt ||
+            !('createdAt' in existing()) ||
+            !(existing().createdAt is timestamp)
+          ) &&
+          incoming().updatedAt == request.time && (
+            hasRoleCapability('canEdit') ||
+            hasRoleCapability('canChangeStatus') ||
+            (
+              isActiveUser() &&
+              'allowedForUserMovement' in existing() &&
+              existing().allowedForUserMovement == true &&
+              (!('lastActionByEmail' in incoming()) || incoming().lastActionByEmail == null || incoming().lastActionByEmail == '' || incoming().lastActionByEmail.lower() == authEmail()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'lokasiBarang', 'lastActionBy', 'lastActionByEmail', 'lastActionLabel', 'updatedAt',
+                'ownerId', 'createdAt'
+              ])
+            )
+          )
+        )
+      );
+      allow delete: if isValidId(itemId) && (isAdmin() || hasRoleCapability('canDelete'));
+
+      match /history/{historyId} {
+        allow get: if isValidId(itemId) &&
+          isValidId(historyId) &&
+          hasRoleCapability('canView') &&
+          exists(/databases/$(database)/documents/inventory_items/$(itemId));
+        allow list: if isValidId(itemId) &&
+          hasRoleCapability('canView') &&
+          'itemId' in existing() &&
+          existing().itemId == itemId;
+        allow create: if isValidId(itemId) &&
+          isValidId(historyId) &&
+          isValidInventoryHistory(incoming(), itemId) &&
+          incoming().createdAt == request.time &&
+          (isAdmin() || ('changedByUid' in incoming() && incoming().changedByUid == request.auth.uid && incoming().changedByEmail.lower() == authEmail())) &&
+          existsAfter(/databases/$(database)/documents/inventory_items/$(itemId)) && (
+            hasRoleCapability('canCreate') ||
+            hasRoleCapability('canEdit') ||
+            hasRoleCapability('canChangeStatus') ||
+            (
+              isActiveUser() &&
+              'allowedForUserMovement' in getAfter(/databases/$(database)/documents/inventory_items/$(itemId)).data &&
+              getAfter(/databases/$(database)/documents/inventory_items/$(itemId)).data.allowedForUserMovement == true
+            )
+          );
+        allow update: if false;
+        allow delete: if isValidId(itemId) &&
+          isValidId(historyId) &&
+          (isBootstrappedAdmin() || hasRoleCapability('canDelete'));
+      }
+    }
+
+    match /inventory_activity_logs/{logId} {
+      allow get: if isValidId(logId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(logId) &&
+        isValidActivityLog(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || ('changedByUid' in incoming() && incoming().changedByUid == request.auth.uid && incoming().changedByEmail.lower() == authEmail())) && (
+          (incoming().fieldChanged == 'dihapus' && hasRoleCapability('canDelete')) ||
+          (incoming().fieldChanged == 'dibuat' && hasRoleCapability('canCreate')) ||
+          (
+            incoming().fieldChanged in ['pengguna', 'statusBarang', 'keduanya', 'dataBarang'] && (
+              hasRoleCapability('canEdit') ||
+              hasRoleCapability('canChangeStatus') ||
+              (
+                isActiveUser() &&
+                exists(/databases/$(database)/documents/inventory_items/$(incoming().itemId)) &&
+                'allowedForUserMovement' in get(/databases/$(database)/documents/inventory_items/$(incoming().itemId)).data &&
+                get(/databases/$(database)/documents/inventory_items/$(incoming().itemId)).data.allowedForUserMovement == true
+              )
+            )
+          )
+        );
+      allow update: if false;
+      allow delete: if isValidId(logId) && isBootstrappedAdmin();
+    }
+
+    match /inventory_statuses/{statusId} {
+      allow get: if isValidId(statusId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(statusId) &&
+        hasRoleCapability('canCreate') &&
+        isValidInventoryStatus(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(statusId) &&
+        hasRoleCapability('canEdit') &&
+        isValidInventoryStatus(incoming()) &&
+        (
+          incoming().ownerId == existing().ownerId ||
+          ((!('ownerId' in existing()) || !(existing().ownerId is string) || existing().ownerId == '') && incoming().ownerId == request.auth.uid)
+        ) &&
+        (
+          incoming().createdAt == existing().createdAt ||
+          !('createdAt' in existing()) ||
+          !(existing().createdAt is timestamp)
+        ) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'namaStatus', 'kodeStatus', 'warna', 'ikon',
+          'keterangan', 'urutan', 'aktif', 'updatedAt',
+          'ownerId', 'createdAt'
+        ]);
+      allow delete: if isValidId(statusId) && hasRoleCapability('canDelete');
+    }
+
+    match /inventory_categories/{categoryId} {
+      allow get: if isValidId(categoryId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(categoryId) &&
+        hasRoleCapability('canCreate') &&
+        isValidInventoryCategory(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) &&
+        hasRoleCapability('canEdit') &&
+        isValidInventoryCategory(incoming()) &&
+        (
+          incoming().ownerId == existing().ownerId ||
+          ((!('ownerId' in existing()) || !(existing().ownerId is string) || existing().ownerId == '') && incoming().ownerId == request.auth.uid)
+        ) &&
+        (
+          incoming().createdAt == existing().createdAt ||
+          !('createdAt' in existing()) ||
+          !(existing().createdAt is timestamp)
+        ) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'namaKategori', 'kodeKategori', 'warna', 'ikon',
+          'keterangan', 'modelSaran', 'kataKunci', 'urutan', 'aktif',
+          'customSchema', 'updatedAt', 'ownerId', 'createdAt'
+        ]);
+      allow delete: if isValidId(categoryId) && hasRoleCapability('canDelete');
+    }
+
+    match /notifikasi/{notifId} {
+      allow get: if isValidId(notifId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(notifId) &&
+        isValidNotifikasi(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || ('dibuatOlehUid' in incoming() && incoming().dibuatOlehUid == request.auth.uid && (!('dibuatOlehEmail' in incoming()) || incoming().dibuatOlehEmail.lower() == authEmail()))) && (
+          hasRoleCapability('canCreate') ||
+          hasRoleCapability('canEdit') ||
+          hasRoleCapability('canChangeStatus')
+        );
+      allow update: if isValidId(notifId) &&
+        isAdmin() &&
+        isValidNotifikasi(incoming()) &&
+        (
+          !('createdAt' in existing()) ||
+          !(existing().createdAt is timestamp) ||
+          incoming().createdAt == existing().createdAt
+        ) &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['dibaca', 'dibacaAt', 'dibacaOleh']) ||
+          !isValidNotifikasi(existing()) ||
+          isBootstrappedAdmin()
+        );
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+
+    match /itemMovements/{docId} {
+      allow get: if isValidId(docId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(docId) &&
+        isActiveUser() &&
+        isValidItemMovement(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || !('createdByEmail' in incoming()) || incoming().createdByEmail == '' || incoming().createdByEmail.lower() == authEmail()) &&
+        exists(/databases/$(database)/documents/inventory_items/$(incoming().itemId)) && (
+          isAdmin() ||
+          hasRoleCapability('canCreate') ||
+          hasRoleCapability('canEdit') || (
+            'allowedForUserMovement' in get(/databases/$(database)/documents/inventory_items/$(incoming().itemId)).data &&
+            get(/databases/$(database)/documents/inventory_items/$(incoming().itemId)).data.allowedForUserMovement == true
+          )
+        );
+      allow update: if false;
+      allow delete: if isValidId(docId) && (isAdmin() || hasRoleCapability('canDelete'));
+    }
+
+    match /master_locations/{locationId} {
+      allow get: if isValidId(locationId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(locationId) &&
+        (isAdmin() || hasRoleCapability('canCreate')) &&
+        isValidMasterLocation(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(locationId) &&
+        (isAdmin() || hasRoleCapability('canEdit')) &&
+        isValidMasterLocation(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'kode', 'nama', 'kategori', 'gedung', 'lantaiZona',
+          'pic', 'kontak', 'akses', 'kapasitas', 'status',
+          'deskripsi', 'urutan', 'updatedAt'
+        ]);
+      allow delete: if isValidId(locationId) && (isAdmin() || hasRoleCapability('canDelete'));
+    }
+
+    // Blueprint movement workflow collections (hardened with strict blueprints & RBAC)
+    match /movement_locations/{locationId} {
+      allow get: if isValidId(locationId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(locationId) &&
+        isAdmin() &&
+        isValidMovementLocation(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(locationId) &&
+        isAdmin() &&
+        isValidMovementLocation(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'kodeLokasi', 'namaLokasi', 'gedung', 'lantai', 'ruangan',
+          'departemen', 'detailPosisi', 'keterangan', 'aktif', 'updatedAt'
+        ]);
+      allow delete: if isValidId(locationId) && isAdmin();
+    }
+
+    match /movement_item_configs/{itemId} {
+      allow get: if isValidId(itemId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(itemId) &&
+        isAdmin() &&
+        isValidMovementItemConfig(incoming(), itemId) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) &&
+        isAdmin() &&
+        isValidMovementItemConfig(incoming(), itemId) &&
+        incoming().itemId == existing().itemId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'kodeBarang', 'namaBarang', 'kategori', 'merek', 'tipe', 'nomorSeri',
+          'jumlah', 'satuan', 'kondisiTerakhir', 'fotoUtama',
+          'isActiveForMovement', 'isSoftDeleted', 'allowMovementUpdate',
+          'allowUserEditQtyOrCondition', 'requireProcessPhoto', 'requireHandoverPhoto',
+          'currentLocationId', 'currentLocationName', 'currentGedung', 'currentLantai',
+          'currentRuangan', 'currentDepartemen', 'currentDetailPosisi',
+          'allowedUserUids', 'allowedUserEmails', 'activeTransactionId',
+          'updatedByUid', 'updatedByName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /movement_transactions/{txId} {
+      allow get: if isValidId(txId) && (isAdmin() || (isActiveUser() && existing().petugasUid == request.auth.uid));
+      allow list: if isAdmin() || (isActiveUser() && existing().petugasUid == request.auth.uid);
+      allow create: if isValidId(txId) &&
+        isActiveUser() &&
+        isValidMovementTransaction(incoming()) &&
+        incoming().petugasUid == request.auth.uid &&
+        incoming().status == 'Menunggu Persetujuan' &&
+        incoming().isCorrectedByAudit == false &&
+        incoming().submittedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(txId) &&
+        isValidMovementTransaction(incoming()) &&
+        incoming().transactionCode == existing().transactionCode &&
+        incoming().itemId == existing().itemId &&
+        incoming().petugasUid == existing().petugasUid &&
+        incoming().submittedAt == existing().submittedAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isActiveUser() &&
+            existing().petugasUid == request.auth.uid &&
+            existing().status in ['Menunggu Persetujuan', 'Perlu Perbaikan'] &&
+            incoming().status == 'Menunggu Persetujuan' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'jumlahSesudah', 'kondisiSesudah', 'penerimaNama', 'penerimaId',
+              'lokasiTujuanId', 'lokasiTujuanNama', 'gedung', 'lantai', 'ruangan',
+              'departemen', 'detailPosisi', 'alasanPergerakan', 'keteranganTambahan',
+              'photoCountBefore', 'photoCountProcess', 'photoCountAfter', 'photoCountHandover',
+              'coverPhotoBefore', 'coverPhotoAfter', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(txId) && isAdmin();
+
+      match /photos/{photoId} {
+        allow get: if isValidId(txId) &&
+          isValidId(photoId) &&
+          hasRoleCapability('canView') &&
+          exists(/databases/$(database)/documents/movement_transactions/$(txId));
+        allow list: if isValidId(txId) &&
+          hasRoleCapability('canView') &&
+          existing().transactionId == txId;
+        allow create: if isValidId(txId) &&
+          isValidId(photoId) &&
+          isActiveUser() &&
+          isValidMovementPhoto(incoming(), txId) &&
+          incoming().uploadedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/movement_transactions/$(txId));
+        allow update: if false;
+        allow delete: if isValidId(txId) && isValidId(photoId) && isAdmin();
+      }
+    }
+
+    match /movement_history/{historyId} {
+      allow get: if isValidId(historyId) && hasRoleCapability('canView');
+      allow list: if hasRoleCapability('canView');
+      allow create: if isValidId(historyId) &&
+        isActiveUser() &&
+        isValidMovementHistory(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(historyId) && isAdmin();
+    }
+
+    match /movement_notifications/{notifId} {
+      allow get: if isValidId(notifId) && isActiveUser() && (isAdmin() || existing().recipientUid == request.auth.uid);
+      allow list: if isAdmin() || (isActiveUser() && existing().recipientUid == request.auth.uid);
+      allow create: if isValidId(notifId) &&
+        isActiveUser() &&
+        isValidMovementNotification(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().isRead == false &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(notifId) &&
+        isActiveUser() &&
+        isValidMovementNotification(incoming()) &&
+        (isAdmin() || existing().recipientUid == request.auth.uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    match /movement_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) &&
+        isAdmin() &&
+        isValidMovementAuditLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isBootstrappedAdmin();
+    }
+  }
+}

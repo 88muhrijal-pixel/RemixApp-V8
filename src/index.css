@@ -1,0 +1,587 @@
+@import "tailwindcss";
+@variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  .dark body {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.4);
+}
+
+.print-only,
+.print-thermal-only {
+  display: none;
+}
+
+.print-table-horizontal th,
+.print-table-horizontal td {
+  border-left-color: transparent !important;
+  border-right-color: transparent !important;
+}
+
+@keyframes inventa-scan-sweep {
+  0%, 100% {
+    transform: translateY(-28px);
+    opacity: 0.35;
+  }
+  15%, 85% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translateY(28px);
+    opacity: 1;
+  }
+}
+
+@keyframes inventa-qr-cell {
+  0%, 100% {
+    transform: scale(0.72);
+    opacity: 0.28;
+  }
+  45%, 60% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes inventa-shimmer-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.inventa-scan-beam {
+  animation: inventa-scan-sweep 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.inventa-qr-cell {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: inventa-qr-cell 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.inventa-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.inventa-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: inventa-shimmer-slide 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .inventa-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(148, 163, 184, 0.14) 50%,
+    transparent 100%
+  );
+}
+
+/* Animation: Fade-in and Gentle Highlight for newly added inventory row (5 seconds) */
+@keyframes row-fade-in-highlight {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    background-color: rgba(209, 250, 229, 0.95);
+    box-shadow: inset 4px 0 0 #059669, 0 4px 14px -2px rgba(16, 185, 129, 0.3);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0);
+    background-color: rgba(209, 250, 229, 0.85);
+    box-shadow: inset 4px 0 0 #059669, 0 4px 12px -2px rgba(16, 185, 129, 0.25);
+  }
+  65% {
+    background-color: rgba(209, 250, 229, 0.65);
+    box-shadow: inset 4px 0 0 #059669, 0 2px 6px -1px rgba(16, 185, 129, 0.15);
+  }
+  85% {
+    background-color: rgba(236, 253, 245, 0.45);
+    box-shadow: inset 3px 0 0 #10b981;
+  }
+  100% {
+    background-color: rgba(236, 253, 245, 0.05);
+    box-shadow: inset 0 0 0 transparent;
+  }
+}
+
+@keyframes row-fade-in-highlight-dark {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    background-color: rgba(6, 78, 59, 0.7);
+    box-shadow: inset 4px 0 0 #10b981, 0 4px 16px -2px rgba(5, 150, 105, 0.45);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0);
+    background-color: rgba(6, 78, 59, 0.58);
+    box-shadow: inset 4px 0 0 #10b981, 0 4px 14px -2px rgba(5, 150, 105, 0.35);
+  }
+  65% {
+    background-color: rgba(6, 78, 59, 0.42);
+    box-shadow: inset 4px 0 0 #10b981, 0 2px 8px -1px rgba(5, 150, 105, 0.25);
+  }
+  85% {
+    background-color: rgba(6, 78, 59, 0.25);
+    box-shadow: inset 3px 0 0 #10b981;
+  }
+  100% {
+    background-color: rgba(6, 78, 59, 0.05);
+    box-shadow: inset 0 0 0 transparent;
+  }
+}
+
+.row-new-highlight-5s {
+  animation: row-fade-in-highlight 5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: background-color, box-shadow, opacity, transform;
+}
+
+.dark .row-new-highlight-5s {
+  animation: row-fade-in-highlight-dark 5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes row-sticky-cell-highlight {
+  0% {
+    background-color: rgba(209, 250, 229, 0.95);
+  }
+  10% {
+    background-color: rgba(209, 250, 229, 0.9);
+  }
+  65% {
+    background-color: rgba(209, 250, 229, 0.75);
+  }
+  85% {
+    background-color: rgba(236, 253, 245, 0.5);
+  }
+  100% {
+    background-color: #ffffff;
+  }
+}
+
+@keyframes row-sticky-cell-highlight-dark {
+  0% {
+    background-color: rgba(6, 78, 59, 0.75);
+  }
+  10% {
+    background-color: rgba(6, 78, 59, 0.65);
+  }
+  65% {
+    background-color: rgba(6, 78, 59, 0.45);
+  }
+  85% {
+    background-color: rgba(6, 78, 59, 0.25);
+  }
+  100% {
+    background-color: #0f172a;
+  }
+}
+
+.row-sticky-cell-5s {
+  animation: row-sticky-cell-highlight 5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.dark .row-sticky-cell-5s {
+  animation: row-sticky-cell-highlight-dark 5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inventa-scan-beam,
+  .inventa-qr-cell,
+  .inventa-shimmer::after,
+  .row-new-highlight-5s,
+  .row-sticky-cell-5s {
+    animation: none !important;
+  }
+}
+
+@media print {
+  :root,
+  html,
+  body {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  /* Neutralize dark mode & decorative elevation on printed paper */
+  .dark,
+  .dark body,
+  #app-shell-root,
+  #app-shell-root main,
+  .print-paper-reset {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .dark section:not(.print-report-sheet *),
+  .dark article:not(.print-report-sheet),
+  .dark table:not(.print-report-sheet *),
+  .dark thead:not(.print-report-sheet *),
+  .dark tbody:not(.print-report-sheet *),
+  .dark tr:not(.print-report-sheet *),
+  .dark th:not(.print-report-sheet *),
+  .dark td:not(.print-report-sheet *),
+  .dark dl:not(.print-report-sheet *),
+  .dark .print-card-clean {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .dark thead tr,
+  thead tr {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  .print-report-sheet {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  .dark .print-muted,
+  .dark dt {
+    color: #475569 !important;
+  }
+
+  .dark .print-ink,
+  .dark dd,
+  .dark h1,
+  .dark h2,
+  .dark h3,
+  .dark h4,
+  .dark strong {
+    color: #0f172a !important;
+  }
+
+  /* Flatten layout constraints so content paginates cleanly across pages */
+  #app-shell-root,
+  #app-shell-root > div,
+  #app-shell-root main,
+  #app-shell-root main > div {
+    display: block !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  section,
+  article,
+  .print-card-clean {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+
+  /* Table Pagination & Clarity */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+    font-size: 10px !important;
+  }
+
+  table th,
+  table td {
+    padding: 5px 6px !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  .print-no-repeat-head thead {
+    display: table-row-group !important;
+  }
+
+  .print-table-horizontal th,
+  .print-table-horizontal td {
+    border-left-color: transparent !important;
+    border-right-color: transparent !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  tr,
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-keep-with-next {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  /* Paper Size Configurations */
+  body.print-size-a4,
+  body.print-size-a4-landscape {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  body.print-size-a4 .print-label-grid,
+  body.print-size-a4-landscape .print-label-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  body.print-size-a4 .print-label-grid[data-label-cols='2'],
+  body.print-size-a4-landscape .print-label-grid[data-label-cols='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  body.print-size-a4 .print-label-grid[data-label-cols='4'],
+  body.print-size-a4-landscape .print-label-grid[data-label-cols='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  body.print-size-a4 .print-label-grid-wide {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  body.print-size-a4 .print-label-card,
+  body.print-size-a4-landscape .print-label-card {
+    border: 1px dashed #94a3b8 !important;
+    border-radius: 6px !important;
+    padding: 8px 10px !important;
+    background: #ffffff !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.print-size-a4 .print-label-card.print-label-border-solid,
+  body.print-size-a4-landscape .print-label-card.print-label-border-solid {
+    border: 1px solid #475569 !important;
+  }
+
+  body.print-size-a4 .print-label-card.print-label-border-none,
+  body.print-size-a4-landscape .print-label-card.print-label-border-none {
+    border: none !important;
+  }
+
+  /* Thermal 80mm Roll Optimization */
+  body.print-size-thermal-80 {
+    width: 74mm !important;
+    margin: 0 auto !important;
+    font-size: 9.5px !important;
+  }
+
+  /* Thermal 58mm Roll Optimization */
+  body.print-size-thermal-58 {
+    width: 54mm !important;
+    margin: 0 auto !important;
+    font-size: 8.5px !important;
+  }
+
+  body.print-size-thermal-58 .qr-sticker-flex {
+    flex-direction: column !important;
+    text-align: center !important;
+    gap: 6px !important;
+  }
+
+  body.print-size-thermal-58 .print-thermal-hide,
+  body.print-size-thermal-80 .print-thermal-hide {
+    display: none !important;
+  }
+
+  body.print-size-thermal-58 .print-thermal-only,
+  body.print-size-thermal-80 .print-thermal-only {
+    display: block !important;
+  }
+
+  body.print-size-thermal-58 .print-label-grid,
+  body.print-size-thermal-80 .print-label-grid,
+  body.print-size-thermal-58 .print-label-grid-wide,
+  body.print-size-thermal-80 .print-label-grid-wide {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+
+  body.print-size-thermal-58 .print-label-card,
+  body.print-size-thermal-80 .print-label-card {
+    border: 1px dashed #64748b !important;
+    border-radius: 4px !important;
+    padding: 6px !important;
+    background: #ffffff !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Isolate Single QR Detail Modal Print */
+  body.printing-qr-modal {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body.printing-qr-modal #app-shell-root {
+    display: none !important;
+  }
+
+  body.printing-qr-modal .qr-modal-backdrop {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+
+  body.printing-qr-modal .qr-modal-card {
+    display: block !important;
+    max-height: none !important;
+    max-width: none !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  /* Isolate BAST Modal Print */
+  body.printing-bast-modal {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body.printing-bast-modal #app-shell-root {
+    display: none !important;
+  }
+
+  body.printing-bast-modal .bast-modal-backdrop {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+
+  body.printing-bast-modal .bast-modal-card {
+    display: block !important;
+    max-height: none !important;
+    max-width: none !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+}
+

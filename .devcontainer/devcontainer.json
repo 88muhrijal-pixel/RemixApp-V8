@@ -1,0 +1,21 @@
+{
+  "name": "InventaApp — Sistem Manajemen Inventaris",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "InventaApp",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "rm -rf node_modules && npm install --no-audit --no-fund",
+  "postAttachCommand": "npm run dev",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1777 @@
+{
+  "entities": {
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "An inventory asset item tracked with model, serial number, assigned user, image, QR code, date, and operational status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the inventory owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "namaBarang": {
+          "type": "string",
+          "description": "Name of the inventory item (Nama Barang).",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "modelBarang": {
+          "type": "string",
+          "description": "Model or type specification of the item (Model Barang).",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kodeBarang": {
+          "type": "string",
+          "description": "Item code required for HHT, Pager/Pageer, and VMT categories (Kode Barang).",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "IP Address for HHT, Pager/Pageer, and VMT categories.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "noSimCard": {
+          "type": "string",
+          "description": "SIM Card number for HHT, Pager/Pageer, and VMT categories.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "idRadio": {
+          "type": "string",
+          "description": "Radio ID for Radio Handy Talky (HT) and Radio RIG categories.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "snBarang": {
+          "type": "string",
+          "description": "Serial number of the item (SN Barang).",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "pengguna": {
+          "type": "string",
+          "description": "Assigned user, custodian, or department (Pengguna).",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "lokasiBarang": {
+          "type": "string",
+          "description": "Current physical/asset location of the item (Lokasi Barang), independent of pengguna.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "gambar": {
+          "type": "string",
+          "description": "Primary asset image path or compressed JPEG/WebP data URI (Gambar).",
+          "minLength": 0,
+          "maxLength": 350000
+        },
+        "gambarList": {
+          "type": "array",
+          "description": "Up to 5 asset image paths or compressed JPEG/WebP data URIs for multi-photo gallery."
+        },
+        "qrcode": {
+          "type": "string",
+          "description": "QR code payload identifier encoded for scanning and printing (QR Code).",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "tanggal": {
+          "type": "string",
+          "format": "date",
+          "description": "Registration or assignment date in YYYY-MM-DD or YYYY-MM-DD HH:mm format (Tanggal).",
+          "minLength": 10,
+          "maxLength": 19,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?:[ T][0-9]{2}:[0-9]{2}(?::[0-9]{2})?)?$"
+        },
+        "statusBarang": {
+          "type": "string",
+          "description": "Current operational status of the item (Status Barang).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "keterangan": {
+          "type": "string",
+          "description": "Optional status note or item description, filled when status is Perbaikan, Rusak, or Hilang.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "penggantiAda": {
+          "type": "boolean",
+          "description": "Whether a replacement unit is provided when status is Perbaikan, Rusak, or Hilang."
+        },
+        "snPengganti": {
+          "type": "string",
+          "description": "Serial number of the replacement unit when penggantiAda is true.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "jumlahBarang": {
+          "type": "integer",
+          "description": "Current stock quantity of the inventory item."
+        },
+        "minStok": {
+          "type": "integer",
+          "description": "Minimum stock threshold for low-stock alerts."
+        },
+        "allowedForUserMovement": {
+          "type": "boolean",
+          "description": "Whether non-admin users are allowed to submit or update goods movement for this item."
+        },
+        "customAttributes": {
+          "type": "object",
+          "description": "Dynamic custom field values defined by the primary admin for this item category."
+        },
+        "lastStatusChangedBy": {
+          "type": "string",
+          "description": "Display name of the last user who changed statusBarang.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "lastStatusChangedByEmail": {
+          "type": "string",
+          "description": "Email of the last user who changed statusBarang.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "lastStatusChangedByUid": {
+          "type": "string",
+          "description": "UID of the last user who changed statusBarang.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "lastStatusChangedAt": {
+          "type": "string",
+          "description": "Timestamp string when statusBarang was last changed.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "lastActionBy": {
+          "type": "string",
+          "description": "Display name of the last user who modified the item.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "lastActionByEmail": {
+          "type": "string",
+          "description": "Email of the last user who modified the item.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "lastActionLabel": {
+          "type": "string",
+          "description": "Short label describing the last action performed on the item.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the item was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the item was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "namaBarang",
+        "modelBarang",
+        "snBarang",
+        "pengguna",
+        "gambar",
+        "qrcode",
+        "tanggal",
+        "statusBarang",
+        "jumlahBarang",
+        "minStok",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryHistory": {
+      "title": "InventoryHistory",
+      "description": "Immutable audit log entry recording user actions and changes on an inventory item.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "description": "Parent inventory item document ID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the inventory owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "changedBy": {
+          "type": "string",
+          "description": "Display name or identifier of the user who performed the change.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "changedByEmail": {
+          "type": "string",
+          "description": "Email address of the user who performed the change.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "changedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who performed the change.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "tanggal": {
+          "type": "string",
+          "format": "date",
+          "description": "Date of the change in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "fieldChanged": {
+          "type": "string",
+          "description": "Which tracked field changed.",
+          "enum": ["pengguna", "statusBarang", "keduanya", "dibuat", "dataBarang", "dihapus"]
+        },
+        "previousPengguna": {
+          "type": "string",
+          "description": "Previous custodian/user value.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "newPengguna": {
+          "type": "string",
+          "description": "Updated custodian/user value.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "previousStatus": {
+          "type": "string",
+          "description": "Previous item status value (empty string on initial creation).",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "newStatus": {
+          "type": "string",
+          "description": "Updated item status value.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "changeSummary": {
+          "type": "string",
+          "description": "Human-readable summary of all modified attributes.",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the history record was written."
+        }
+      },
+      "required": [
+        "itemId",
+        "ownerId",
+        "changedBy",
+        "changedByEmail",
+        "tanggal",
+        "fieldChanged",
+        "previousPengguna",
+        "newPengguna",
+        "previousStatus",
+        "newStatus",
+        "createdAt"
+      ]
+    },
+    "InventoryActivityLog": {
+      "title": "InventoryActivityLog",
+      "description": "Immutable top-level real-time activity and deletion audit log entry that persists even after an inventory item is deleted.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "description": "Related inventory item document ID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the inventory owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "changedBy": {
+          "type": "string",
+          "description": "Display name or identifier of the user who performed the action.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "changedByEmail": {
+          "type": "string",
+          "description": "Email address of the user who performed the action.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "changedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who performed the action.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "tanggal": {
+          "type": "string",
+          "format": "date",
+          "description": "Date of the action in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "fieldChanged": {
+          "type": "string",
+          "description": "Type of inventory operation performed.",
+          "enum": ["pengguna", "statusBarang", "keduanya", "dibuat", "dataBarang", "dihapus"]
+        },
+        "previousPengguna": {
+          "type": "string",
+          "description": "Previous custodian/user value.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "newPengguna": {
+          "type": "string",
+          "description": "Updated custodian/user value.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "previousStatus": {
+          "type": "string",
+          "description": "Previous item status value.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "newStatus": {
+          "type": "string",
+          "description": "Updated item status value or Dihapus.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "changeSummary": {
+          "type": "string",
+          "description": "Human-readable summary of the action or deletion.",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "itemName": {
+          "type": "string",
+          "description": "Snapshot name of the inventory item.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "itemModel": {
+          "type": "string",
+          "description": "Snapshot model of the inventory item.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "itemSn": {
+          "type": "string",
+          "description": "Snapshot serial number of the inventory item.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "isDeletedItem": {
+          "type": "boolean",
+          "description": "True if this log records the deletion of the item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the activity log was written."
+        }
+      },
+      "required": [
+        "itemId",
+        "ownerId",
+        "changedBy",
+        "changedByEmail",
+        "tanggal",
+        "fieldChanged",
+        "previousPengguna",
+        "newPengguna",
+        "previousStatus",
+        "newStatus",
+        "itemName",
+        "itemModel",
+        "itemSn",
+        "isDeletedItem",
+        "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile with assigned access level (admin, operator, or viewer).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the user.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Access level identifier assigned to the user (built-in admin, operator, viewer or custom level slug).",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the user account is active (true) or deactivated (false)."
+        },
+        "categoryAccessMode": {
+          "type": "string",
+          "enum": ["all", "restricted"],
+          "description": "Category access scope mode: all categories from role level or restricted per category."
+        },
+        "categoryPermissions": {
+          "type": "object",
+          "description": "Per-category capability overrides keyed by category slug when categoryAccessMode is restricted."
+        },
+        "qrCardsOrder": {
+          "type": "array",
+          "description": "User-customized display order of inventory item IDs in QR cards view (max 500)."
+        },
+        "phone": {
+          "type": "string",
+          "description": "User phone or WhatsApp contact number.",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "department": {
+          "type": "string",
+          "description": "User department or division.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "User job title or role position.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "description": "User office or work unit location.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short user profile note or bio.",
+          "minLength": 0,
+          "maxLength": 280
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "description": "Compressed square JPEG avatar data URI for the user profile.",
+          "minLength": 0,
+          "maxLength": 200000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserInvite": {
+      "title": "UserInvite",
+      "description": "Pre-registered user invitation / level assignment managed by the primary admin before or alongside Google sign-in.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized email address of the invited user.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Assigned display name for the invited user.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Pre-assigned access level identifier for the invited user (admin, operator, viewer, or custom level slug).",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the invited user is active upon sign-in."
+        },
+        "categoryAccessMode": {
+          "type": "string",
+          "enum": ["all", "restricted"],
+          "description": "Pre-assigned category access scope mode for the invited user."
+        },
+        "categoryPermissions": {
+          "type": "object",
+          "description": "Pre-assigned per-category capability overrides keyed by category slug."
+        },
+        "department": {
+          "type": "string",
+          "description": "Optional department or division.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "Optional job title or role position.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Display name of the admin who created the invite.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "createdByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the admin who created the invite.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the invite was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the invite was last updated."
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "role",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryStatusItem": {
+      "title": "InventoryStatusItem",
+      "description": "Configurable status master data record used across inventory items, filters, and charts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the status record owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "namaStatus": {
+          "type": "string",
+          "description": "Display name of the inventory status.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "kodeStatus": {
+          "type": "string",
+          "description": "Short unique status code.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "warna": {
+          "type": "string",
+          "description": "Visual color token key.",
+          "enum": ["emerald", "blue", "amber", "red", "rose", "indigo", "purple", "cyan", "teal", "slate"]
+        },
+        "ikon": {
+          "type": "string",
+          "description": "Lucide icon token key.",
+          "enum": ["CheckCircle2", "UserCheck", "Wrench", "AlertTriangle", "CircleSlash", "ArrowRightLeft", "Clock", "ShieldCheck", "PackageCheck", "Archive", "Tag"]
+        },
+        "keterangan": {
+          "type": "string",
+          "description": "Optional status description.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "urutan": {
+          "type": "integer",
+          "description": "Display sort order."
+        },
+        "aktif": {
+          "type": "boolean",
+          "description": "Whether this status is active for selection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the status was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the status was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "namaStatus",
+        "kodeStatus",
+        "warna",
+        "ikon",
+        "keterangan",
+        "urutan",
+        "aktif",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RolePermissionsSettings": {
+      "title": "RolePermissionsSettings",
+      "description": "Dynamic per-level action capability and sidebar menu visibility configuration controlled by the primary admin.",
+      "type": "object",
+      "properties": {
+        "roles": {
+          "type": "object",
+          "description": "Per-role capability flags, menu visibility map, and enabledCustomCapabilities list for core and custom levels (max 15 levels)."
+        },
+        "roleOrder": {
+          "type": "array",
+          "description": "Ordered list of access level IDs starting with admin, operator, viewer followed by custom levels (max 15)."
+        },
+        "capabilityDefinitions": {
+          "type": "array",
+          "description": "Ordered catalog of action capability definitions (key, label, hint, isSystem) configured by the primary admin (max 40)."
+        },
+        "roleMeta": {
+          "type": "object",
+          "description": "Editable display labels and short descriptions for core and custom access levels."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Display name of the primary admin who updated the authorization matrix.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the primary admin who updated the authorization matrix.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the authorization configuration was updated."
+        }
+      },
+      "required": [
+        "roles",
+        "updatedBy",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "PrimaryAdminAccount": {
+      "title": "PrimaryAdminAccount",
+      "description": "Designated Primary Admin (Admin Utama) account record granting full root authorization and user/role management.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized email address of the designated Primary Admin.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full display name of the Primary Admin.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether Primary Admin privileges are active."
+        },
+        "department": {
+          "type": "string",
+          "description": "Optional department or division.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "Optional job title or role position.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "Display name of the Primary Admin who added this account.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "grantedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the Primary Admin who added this account.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the Primary Admin entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the Primary Admin entry was last updated."
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DashboardLayoutSettings": {
+      "title": "DashboardLayoutSettings",
+      "description": "Global dashboard panel visibility, column span, ordering, and KPI metric display settings controlled exclusively by the Primary Admin.",
+      "type": "object",
+      "properties": {
+        "widgets": {
+          "type": "array",
+          "description": "Ordered array of registered dashboard widget configurations ({ id, visible, span }, up to 24)."
+        },
+        "visibleKpis": {
+          "type": "array",
+          "description": "Ordered list of enabled KPI summary cards (total, tersedia, digunakan, perhatian)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Display name of the primary admin who updated the dashboard layout.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the primary admin who updated the dashboard layout.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the dashboard layout configuration was updated."
+        }
+      },
+      "required": [
+        "widgets",
+        "visibleKpis",
+        "updatedBy",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "InventoryCategory": {
+      "title": "InventoryCategory",
+      "description": "Configurable item category master record (HT, RIG, HHT, Pager, VMT, and custom categories) supporting full CRUD.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the category owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-safe unique category slug identifier.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "namaKategori": {
+          "type": "string",
+          "description": "Display name of the inventory category.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kodeKategori": {
+          "type": "string",
+          "description": "Short unique category code / QR prefix.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "warna": {
+          "type": "string",
+          "description": "Visual color token key.",
+          "enum": ["emerald", "blue", "amber", "red", "rose", "indigo", "purple", "cyan", "teal", "slate"]
+        },
+        "ikon": {
+          "type": "string",
+          "description": "Lucide icon token key.",
+          "enum": ["CheckCircle2", "UserCheck", "Wrench", "AlertTriangle", "CircleSlash", "ArrowRightLeft", "Clock", "ShieldCheck", "PackageCheck", "Archive", "Tag"]
+        },
+        "keterangan": {
+          "type": "string",
+          "description": "Optional category description.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "modelSaran": {
+          "type": "array",
+          "description": "Suggested device models for quick form input (max 15)."
+        },
+        "kataKunci": {
+          "type": "array",
+          "description": "Keywords used to automatically match inventory items to this category (max 20)."
+        },
+        "urutan": {
+          "type": "integer",
+          "description": "Display sort order."
+        },
+        "aktif": {
+          "type": "boolean",
+          "description": "Whether this category is active for selection."
+        },
+        "customSchema": {
+          "type": "object",
+          "description": "Optional embedded custom field and table column schema for this category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the category was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the category was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "namaKategori",
+        "kodeKategori",
+        "warna",
+        "ikon",
+        "keterangan",
+        "modelSaran",
+        "kataKunci",
+        "urutan",
+        "aktif",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SidebarLayoutSettings": {
+      "title": "SidebarLayoutSettings",
+      "description": "Global sidebar menu CRUD, merge/group, split, order, and visibility configuration controlled exclusively by the Primary Admin.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "description": "Ordered array of sidebar menus, merged groups, and custom CRUD shortcut entries (max 40)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Display name of the primary admin who updated the sidebar layout.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the primary admin who updated the sidebar layout.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the sidebar layout configuration was updated."
+        }
+      },
+      "required": [
+        "items",
+        "updatedBy",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "BackupScheduleSettings": {
+      "title": "BackupScheduleSettings",
+      "description": "Global JSON inventory backup schedule and last-backup audit metadata stored in app_settings/backup_schedule.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether automated scheduled JSON backup is active."
+        },
+        "frequency": {
+          "type": "string",
+          "description": "Backup recurrence frequency.",
+          "enum": ["daily", "weekly", "biweekly", "monthly"]
+        },
+        "dayOfWeek": {
+          "type": "integer",
+          "description": "Day of week (0=Sunday .. 6=Saturday) for weekly/biweekly backups."
+        },
+        "dayOfMonth": {
+          "type": "integer",
+          "description": "Day of month (1..28) for monthly backups."
+        },
+        "timeOfDay": {
+          "type": "string",
+          "description": "Scheduled local time in HH:mm format.",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "autoDownloadWhenDue": {
+          "type": "boolean",
+          "description": "Whether to auto-download the JSON backup file when the scheduled time is due."
+        },
+        "lastBackupAt": {
+          "type": "string",
+          "description": "ISO timestamp of the latest completed JSON backup download.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "lastBackupBy": {
+          "type": "string",
+          "description": "Display name of the admin who triggered the latest backup.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "lastBackupByEmail": {
+          "type": "string",
+          "description": "Email address of the admin who triggered the latest backup.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "lastBackupFileName": {
+          "type": "string",
+          "description": "Filename of the latest exported JSON backup.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "lastBackupItemCount": {
+          "type": "integer",
+          "description": "Number of inventory items included in the latest backup."
+        },
+        "lastBackupHistoryCount": {
+          "type": "integer",
+          "description": "Number of history records included in the latest backup."
+        },
+        "nextBackupAt": {
+          "type": "string",
+          "description": "ISO timestamp of the next scheduled backup run.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Display name of the admin who last updated backup schedule settings.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the admin who last updated backup schedule settings.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the backup schedule configuration was updated."
+        }
+      },
+      "required": [
+        "enabled",
+        "frequency",
+        "dayOfWeek",
+        "dayOfMonth",
+        "timeOfDay",
+        "autoDownloadWhenDue",
+        "lastBackupAt",
+        "lastBackupBy",
+        "lastBackupByEmail",
+        "lastBackupFileName",
+        "lastBackupItemCount",
+        "lastBackupHistoryCount",
+        "nextBackupAt",
+        "updatedBy",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "SessionSecuritySettings": {
+      "title": "SessionSecuritySettings",
+      "description": "Global idle auto-logout session security configuration stored in app_settings/session_security and managed exclusively by Primary Admins.",
+      "type": "object",
+      "properties": {
+        "autoLogoutEnabled": {
+          "type": "boolean",
+          "description": "Whether automatic logout on user inactivity is enabled."
+        },
+        "idleTimeoutMinutes": {
+          "type": "integer",
+          "description": "Inactivity duration in minutes (1 to 240) before automatic logout triggers."
+        },
+        "applyOnMobile": {
+          "type": "boolean",
+          "description": "Whether idle auto-logout applies to mobile viewports."
+        },
+        "applyOnTablet": {
+          "type": "boolean",
+          "description": "Whether idle auto-logout applies to tablet and touch viewports."
+        },
+        "applyOnDesktop": {
+          "type": "boolean",
+          "description": "Whether idle auto-logout also applies to desktop mouse/keyboard viewports."
+        },
+        "showCountdownWarning": {
+          "type": "boolean",
+          "description": "Whether to show a 30-second warning toast prior to automatic logout."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Display name of the primary admin who last updated session security settings.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the primary admin who last updated session security settings.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when session security settings were updated."
+        }
+      },
+      "required": [
+        "autoLogoutEnabled",
+        "idleTimeoutMinutes",
+        "applyOnMobile",
+        "applyOnTablet",
+        "applyOnDesktop",
+        "showCountdownWarning",
+        "updatedBy",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "MovementLocation": {
+      "title": "MovementLocation",
+      "description": "Admin-managed master location record for origin and destination tracking.",
+      "type": "object",
+      "properties": {
+        "kodeLokasi": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "namaLokasi": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "gedung": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "lantai": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "ruangan": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "departemen": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "detailPosisi": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "keterangan": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "aktif": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "kodeLokasi",
+        "namaLokasi",
+        "gedung",
+        "lantai",
+        "ruangan",
+        "departemen",
+        "detailPosisi",
+        "keterangan",
+        "aktif",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MovementItemConfig": {
+      "title": "MovementItemConfig",
+      "description": "Movement master item configuration, latest approved location, photo rules, and per-user permissions.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kodeBarang": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "namaBarang": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kategori": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "merek": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "tipe": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "nomorSeri": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "jumlah": { "type": "integer" },
+        "satuan": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "kondisiTerakhir": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fotoUtama": { "type": "string", "minLength": 0, "maxLength": 350000 },
+        "isActiveForMovement": { "type": "boolean" },
+        "isSoftDeleted": { "type": "boolean" },
+        "allowMovementUpdate": { "type": "boolean" },
+        "allowUserEditQtyOrCondition": { "type": "boolean" },
+        "requireProcessPhoto": { "type": "boolean" },
+        "requireHandoverPhoto": { "type": "boolean" },
+        "currentLocationId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "currentLocationName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "currentGedung": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "currentLantai": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "currentRuangan": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "currentDepartemen": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "currentDetailPosisi": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "allowedUserUids": { "type": "array" },
+        "allowedUserEmails": { "type": "array" },
+        "activeTransactionId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedByName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "itemId",
+        "kodeBarang",
+        "namaBarang",
+        "kategori",
+        "merek",
+        "tipe",
+        "nomorSeri",
+        "jumlah",
+        "satuan",
+        "kondisiTerakhir",
+        "fotoUtama",
+        "isActiveForMovement",
+        "isSoftDeleted",
+        "allowMovementUpdate",
+        "allowUserEditQtyOrCondition",
+        "requireProcessPhoto",
+        "requireHandoverPhoto",
+        "currentLocationId",
+        "currentLocationName",
+        "currentGedung",
+        "currentLantai",
+        "currentRuangan",
+        "currentDepartemen",
+        "currentDetailPosisi",
+        "allowedUserUids",
+        "allowedUserEmails",
+        "activeTransactionId",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MovementTransaction": {
+      "title": "MovementTransaction",
+      "description": "Goods movement request and approval lifecycle record capturing WHO, WHERE, WHEN, WHAT, WHY, and evidence summary.",
+      "type": "object",
+      "properties": {
+        "transactionCode": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kodeBarang": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "namaBarang": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kategori": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "merek": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "tipe": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "nomorSeri": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "jumlah": { "type": "integer" },
+        "jumlahSesudah": { "type": "integer" },
+        "satuan": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "kondisiTerakhir": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "kondisiSesudah": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fotoBarang": { "type": "string", "minLength": 0, "maxLength": 350000 },
+        "petugasUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "petugasNama": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "petugasEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "petugasJabatan": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "petugasDepartemen": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "penerimaNama": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "penerimaId": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "penanggungJawabNama": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "penyerahNama": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "lokasiAsalId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "lokasiAsalNama": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "lokasiTujuanId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lokasiTujuanNama": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "gedung": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "lantai": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "ruangan": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "departemen": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "detailPosisi": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "tanggalPergerakan": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "jamPergerakan": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "tanggalPenerimaan": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "jamPenerimaan": { "type": "string", "minLength": 0, "maxLength": 5 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "approvedAt": { "type": ["string", "null"], "format": "date-time" },
+        "completedAt": { "type": ["string", "null"], "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "alasanPergerakan": {
+          "type": "string",
+          "enum": [
+            "Pemindahan lokasi",
+            "Pengiriman ke bagian lain",
+            "Penggunaan operasional",
+            "Pengembalian barang",
+            "Perbaikan",
+            "Peminjaman",
+            "Alasan lainnya"
+          ]
+        },
+        "keteranganTambahan": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "photoCountBefore": { "type": "integer" },
+        "photoCountProcess": { "type": "integer" },
+        "photoCountAfter": { "type": "integer" },
+        "photoCountHandover": { "type": "integer" },
+        "coverPhotoBefore": { "type": "string", "minLength": 0, "maxLength": 350000 },
+        "coverPhotoAfter": { "type": "string", "minLength": 0, "maxLength": 350000 },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu Persetujuan", "Perlu Perbaikan", "Disetujui", "Ditolak", "Selesai"]
+        },
+        "adminReviewerUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "adminReviewerName": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "adminReviewerEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "adminNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "rejectionReason": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "correctionNote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "isCorrectedByAudit": { "type": "boolean" },
+        "auditCorrectionNote": { "type": "string", "minLength": 0, "maxLength": 500 }
+      },
+      "required": [
+        "transactionCode",
+        "itemId",
+        "kodeBarang",
+        "namaBarang",
+        "kategori",
+        "merek",
+        "tipe",
+        "nomorSeri",
+        "jumlah",
+        "jumlahSesudah",
+        "satuan",
+        "kondisiTerakhir",
+        "kondisiSesudah",
+        "fotoBarang",
+        "petugasUid",
+        "petugasNama",
+        "petugasEmail",
+        "petugasJabatan",
+        "petugasDepartemen",
+        "penerimaNama",
+        "penerimaId",
+        "penanggungJawabNama",
+        "penyerahNama",
+        "lokasiAsalId",
+        "lokasiAsalNama",
+        "lokasiTujuanId",
+        "lokasiTujuanNama",
+        "gedung",
+        "lantai",
+        "ruangan",
+        "departemen",
+        "detailPosisi",
+        "tanggalPergerakan",
+        "jamPergerakan",
+        "tanggalPenerimaan",
+        "jamPenerimaan",
+        "submittedAt",
+        "updatedAt",
+        "alasanPergerakan",
+        "keteranganTambahan",
+        "photoCountBefore",
+        "photoCountProcess",
+        "photoCountAfter",
+        "photoCountHandover",
+        "coverPhotoBefore",
+        "coverPhotoAfter",
+        "status",
+        "adminReviewerUid",
+        "adminReviewerName",
+        "adminReviewerEmail",
+        "adminNote",
+        "rejectionReason",
+        "correctionNote",
+        "isCorrectedByAudit",
+        "auditCorrectionNote"
+      ]
+    },
+    "MovementPhoto": {
+      "title": "MovementPhoto",
+      "description": "Photo evidence entry stored in movement_transactions/{txId}/photos subcollection.",
+      "type": "object",
+      "properties": {
+        "transactionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "petugasUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "jenisFoto": { "type": "string", "enum": ["sebelum", "proses", "sesudah", "serah_terima"] },
+        "imageDataUrl": { "type": "string", "minLength": 1, "maxLength": 350000 },
+        "caption": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "documentedAt": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "uploadedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploadedByName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "uploadedByEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "transactionId",
+        "itemId",
+        "petugasUid",
+        "jenisFoto",
+        "imageDataUrl",
+        "caption",
+        "documentedAt",
+        "uploadedByUid",
+        "uploadedByName",
+        "uploadedByEmail",
+        "createdAt"
+      ]
+    },
+    "MovementHistory": {
+      "title": "MovementHistory",
+      "description": "Immutable movement history and timeline record for every item lifecycle step.",
+      "type": "object",
+      "properties": {
+        "transactionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kodeBarang": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "namaBarang": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kategori": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "petugasUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "petugasNama": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "penerimaNama": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "actorEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "actorRole": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "actionType": {
+          "type": "string",
+          "enum": ["registered", "submitted", "resubmitted", "approved", "rejected", "revision_requested", "received_completed", "audit_corrected"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Terdaftar", "Menunggu Persetujuan", "Perlu Perbaikan", "Disetujui", "Ditolak", "Selesai"]
+        },
+        "lokasiAsal": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "lokasiTujuan": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "alasanPergerakan": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "keterangan": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "coverPhoto": { "type": "string", "minLength": 0, "maxLength": 350000 },
+        "photoCount": { "type": "integer" },
+        "snapshotDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "snapshotTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "transactionId",
+        "itemId",
+        "kodeBarang",
+        "namaBarang",
+        "kategori",
+        "petugasUid",
+        "petugasNama",
+        "penerimaNama",
+        "actorUid",
+        "actorName",
+        "actorEmail",
+        "actorRole",
+        "actionType",
+        "status",
+        "lokasiAsal",
+        "lokasiTujuan",
+        "alasanPergerakan",
+        "keterangan",
+        "coverPhoto",
+        "photoCount",
+        "snapshotDate",
+        "snapshotTime",
+        "createdAt"
+      ]
+    },
+    "MovementNotification": {
+      "title": "MovementNotification",
+      "description": "Real-time workflow notification for movement submission, approval, rejection, revision, and completion.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": {
+          "type": "string",
+          "enum": ["submitted", "approval_request", "approved", "rejected", "revision_requested", "received", "completed"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "transactionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kodeBarang": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "namaBarang": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "petugasNama": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "activityTimeText": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "recipientUid",
+        "type",
+        "title",
+        "message",
+        "transactionId",
+        "itemId",
+        "kodeBarang",
+        "namaBarang",
+        "petugasNama",
+        "actorUid",
+        "activityTimeText",
+        "isRead",
+        "createdAt"
+      ]
+    },
+    "MovementAuditLog": {
+      "title": "MovementAuditLog",
+      "description": "Immutable admin audit log for soft deletes and audit corrections.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "actorEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetCollection": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kodeBarang": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "namaBarang": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "beforeSummary": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "afterSummary": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "userAgent": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "actorUid",
+        "actorName",
+        "actorEmail",
+        "action",
+        "targetCollection",
+        "targetId",
+        "kodeBarang",
+        "namaBarang",
+        "beforeSummary",
+        "afterSummary",
+        "reason",
+        "userAgent",
+        "createdAt"
+      ]
+    },
+    "Notifikasi": {
+      "title": "Notifikasi",
+      "description": "Notifikasi real-time untuk Admin Utama saat ada penambahan atau perubahan status barang penting.",
+      "type": "object",
+      "properties": {
+        "tipe": {
+          "type": "string",
+          "enum": ["penambahan_barang", "perubahan_status", "peringatan", "info"]
+        },
+        "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "pesan": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "level": {
+          "type": "string",
+          "enum": ["info", "penting", "kritis"]
+        },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "namaBarang": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kodeBarang": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "snBarang": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "kategori": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "statusSebelum": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "statusSesudah": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "isPenting": { "type": "boolean" },
+        "dibuatOleh": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "dibuatOlehEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "dibuatOlehUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "dibaca": { "type": "boolean" },
+        "dibacaAt": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "dibacaOleh": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "tanggal": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "jam": { "type": "string", "minLength": 5, "maxLength": 8 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tipe",
+        "judul",
+        "pesan",
+        "level",
+        "itemId",
+        "namaBarang",
+        "snBarang",
+        "isPenting",
+        "dibuatOleh",
+        "dibaca",
+        "tanggal",
+        "jam",
+        "createdAt"
+      ]
+    },
+    "ItemMovementRecord": {
+      "title": "ItemMovementRecord",
+      "description": "Physical movement log of an asset tracking who, where, when, proof photo, and movement type.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kodeBarang": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "namaBarang": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "siapa": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "dimana": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kapan": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fotoBukti": { "type": "string", "minLength": 0, "maxLength": 350000 },
+        "keterangan": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "tipeMutasi": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "lokasiAsal": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "nomorReferensi": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "penerima": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "kondisiBarang": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "penggunaBarang": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "syncMasterPengguna": { "type": "boolean" },
+        "createdByEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "itemId",
+        "namaBarang",
+        "siapa",
+        "dimana",
+        "kapan"
+      ]
+    },
+    "MasterLocation": {
+      "title": "MasterLocation",
+      "description": "Master destination location catalog entry supporting full CRUD across movement forms and matrices.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "kategori": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "gedung": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lantaiZona": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "pic": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "kontak": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "akses": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "kapasitas": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "status": {
+          "type": "string",
+          "enum": ["Aktif / Siaga", "Kapasitas Penuh", "Siaga 24 Jam", "Maintenance / Terbatas"]
+        },
+        "deskripsi": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "urutan": { "type": "integer" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "kode",
+        "nama",
+        "kategori",
+        "gedung",
+        "lantaiZona",
+        "pic",
+        "kontak",
+        "akses",
+        "kapasitas",
+        "status",
+        "deskripsi",
+        "urutan",
+        "isDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profiles storing RBAC role levels (admin, operator, viewer, and custom levels)."
+    },
+    "/inventory_items/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/InventoryItem"
+      },
+      "description": "Collection of inventory assets owned by authenticated users."
+    },
+    "/inventory_items/{itemId}/history/{historyId}": {
+      "schema": {
+        "$ref": "#/entities/InventoryHistory"
+      },
+      "description": "Subcollection of change history entries for pengguna and statusBarang updates."
+    },
+    "/inventory_statuses/{statusId}": {
+      "schema": {
+        "$ref": "#/entities/InventoryStatusItem"
+      },
+      "description": "Master table of configurable inventory status definitions."
+    },
+    "/inventory_categories/{categoryId}": {
+      "schema": {
+        "$ref": "#/entities/InventoryCategory"
+      },
+      "description": "Master table of configurable inventory item category definitions."
+    },
+    "/app_settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/RolePermissionsSettings"
+      },
+      "description": "Global application settings (role_permissions, dashboard_layout, sidebar_layout, app_menu_controls, category_schemas, backup_schedule, session_security, and letterhead_config)."
+    },
+    "/inventory_activity_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/InventoryActivityLog"
+      },
+      "description": "Top-level immutable real-time activity and deletion audit logs."
+    },
+    "/user_invites/{inviteId}": {
+      "schema": {
+        "$ref": "#/entities/UserInvite"
+      },
+      "description": "Pre-registered user level assignments (core and custom levels) managed by the primary admin."
+    },
+    "/primary_admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/PrimaryAdminAccount"
+      },
+      "description": "Designated Primary Admin (Admin Utama) registry managed by existing Primary Admins."
+    },
+    "/movement_locations/{locationId}": {
+      "schema": {
+        "$ref": "#/entities/MovementLocation"
+      },
+      "description": "Admin-managed master location list for goods movement tracking."
+    },
+    "/movement_item_configs/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/MovementItemConfig"
+      },
+      "description": "Movement permissions, active status, soft-delete flag, photo rules, and latest approved location per item."
+    },
+    "/movement_transactions/{txId}": {
+      "schema": {
+        "$ref": "#/entities/MovementTransaction"
+      },
+      "description": "Goods movement transactions capturing WHO, WHERE, WHEN, WHAT, WHY, and approval state."
+    },
+    "/movement_transactions/{txId}/photos/{photoId}": {
+      "schema": {
+        "$ref": "#/entities/MovementPhoto"
+      },
+      "description": "Evidence photos organized by transaction ID and type (sebelum, proses, sesudah, serah_terima)."
+    },
+    "/movement_history/{historyId}": {
+      "schema": {
+        "$ref": "#/entities/MovementHistory"
+      },
+      "description": "Immutable chronological history and timeline entries for all item movements."
+    },
+    "/movement_notifications/{notifId}": {
+      "schema": {
+        "$ref": "#/entities/MovementNotification"
+      },
+      "description": "Workflow notifications for movement submissions, approvals, rejections, revisions, and completions."
+    },
+    "/movement_audit_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/MovementAuditLog"
+      },
+      "description": "Immutable audit logs for Admin soft-delete and transaction audit correction actions."
+    },
+    "/notifikasi/{notifId}": {
+      "schema": {
+        "$ref": "#/entities/Notifikasi"
+      },
+      "description": "Koleksi notifikasi real-time untuk Admin Utama saat ada penambahan barang baru atau perubahan status barang penting."
+    },
+    "/itemMovements/{docId}": {
+      "schema": {
+        "$ref": "#/entities/ItemMovementRecord"
+      },
+      "description": "Audit trail log of physical item movements, handovers, transfers, and location updates."
+    },
+    "/master_locations/{locationId}": {
+      "schema": {
+        "$ref": "#/entities/MasterLocation"
+      },
+      "description": "Full CRUD master catalog of destination locations for quick movement selection."
+    }
+  }
+}

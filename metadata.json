@@ -1,0 +1,8 @@
+{
+  "name": "RemixApp V8",
+  "description": "Aplikasi inventaris barang lengkap dengan pencatatan model, nomor seri, pengguna, gambar aset, QR code cetak, tanggal, dan status barang.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

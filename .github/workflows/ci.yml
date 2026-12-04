@@ -1,0 +1,41 @@
+name: Cross-OS CI (Windows, Linux, macOS)
+
+on:
+  push:
+    branches: ['main', 'master']
+  pull_request:
+    branches: ['main', 'master']
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Build & Lint (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instal dependensi
+        run: npm install --no-audit --no-fund
+
+      - name: Verifikasi script launcher
+        run: node --check scripts/launch.mjs
+
+      - name: Validasi TypeScript
+        run: npm run lint
+
+      - name: Build aplikasi
+        run: npm run build
+
+      - name: Bersihkan artefak build
+        run: npm run clean
